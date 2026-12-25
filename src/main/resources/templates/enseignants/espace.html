@@ -97,7 +97,7 @@
                     </td>
                     <td th:text="${e.stage != null ? e.stage.avancement + '%' : '-'}">0%</td>
                     <td class="text-end text-nowrap">
-                        <a class="btn btn-sm btn-outline-success"
+                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-success"
                            th:href="@{/etudiants/{id}(id=${e.id})}">Espace etudiant</a>
                         <a th:if="${e.stage != null}" class="btn btn-sm btn-primary"
                            th:href="@{/stages/{id}(id=${e.stage.id})}">Suivi du stage</a>

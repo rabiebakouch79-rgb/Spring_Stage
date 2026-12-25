@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="fr">
 <head>
@@ -16,15 +17,19 @@
             <div class="text-muted">
                 <span th:text="${stage.entreprise.raisonSociale}">Entreprise</span>
                 &middot;
-                <a th:if="${stage.etudiant != null}"
+                <a sec:authorize="hasRole('ADMIN')" th:if="${stage.etudiant != null}"
                    th:href="@{/etudiants/{id}(id=${stage.etudiant.id})}"
                    th:text="${stage.etudiant.nomComplet}">Etudiant</a>
+                <span sec:authorize="!hasRole('ADMIN')" th:if="${stage.etudiant != null}"
+                      th:text="${stage.etudiant.nomComplet}">Etudiant</span>
                 <span th:if="${stage.etudiant == null}" class="fst-italic">Etudiant non affecte</span>
             </div>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" th:href="@{/stages/{id}/edit(id=${stage.id})}">Modifier</a>
-            <form method="post" th:action="@{/stages/{id}/delete(id=${stage.id})}"
+            <a sec:authorize="hasRole('ADMIN')" class="btn btn-outline-secondary"
+               th:href="@{/stages/{id}/edit(id=${stage.id})}">Modifier</a>
+            <form sec:authorize="hasRole('ADMIN')" method="post"
+                  th:action="@{/stages/{id}/delete(id=${stage.id})}"
                   onsubmit="return confirm('Supprimer ce stage et tout son suivi ?');">
                 <button class="btn btn-outline-danger">Supprimer</button>
             </form>
@@ -51,9 +56,13 @@
                 </div>
                 <div class="col-md-4">
                     <span class="text-muted small d-block">Enseignant encadrant</span>
-                    <a th:if="${stage.etudiant != null and stage.etudiant.encadrant != null}"
+                    <a sec:authorize="hasRole('ADMIN')"
+                       th:if="${stage.etudiant != null and stage.etudiant.encadrant != null}"
                        th:href="@{/enseignants/{id}(id=${stage.etudiant.encadrant.id})}"
                        th:text="${stage.etudiant.encadrant.nomComplet}">Encadrant</a>
+                    <span sec:authorize="!hasRole('ADMIN')"
+                          th:if="${stage.etudiant != null and stage.etudiant.encadrant != null}"
+                          th:text="${stage.etudiant.encadrant.nomComplet}">Encadrant</span>
                     <span th:if="${stage.etudiant == null or stage.etudiant.encadrant == null}"
                           class="text-muted">Non affecte</span>
                 </div>
@@ -177,7 +186,7 @@
                                 <textarea class="form-control form-control-sm" rows="2"
                                           th:field="*{contenu}" placeholder="Votre observation" required></textarea>
                             </div>
-                            <div class="col-sm-7">
+                            <div class="col-sm-7" sec:authorize="hasRole('ADMIN')">
                                 <select class="form-select form-select-sm" name="auteurId">
                                     <option value="">-- Auteur --</option>
                                     <option th:each="ens : ${enseignants}" th:value="${ens.id}"
@@ -187,6 +196,12 @@
                                                 and stage.etudiant.encadrant.id == ens.id}">
                                     </option>
                                 </select>
+                            </div>
+                            <div class="col-sm-7" sec:authorize="!hasRole('ADMIN')">
+                                <div class="form-control form-control-sm bg-light text-muted"
+                                     th:text="|Observation signee par ${auteurCourant != null ? auteurCourant.nomComplet : #authentication.name}|">
+                                    Observation signee par vous
+                                </div>
                             </div>
                             <div class="col-sm-5">
                                 <button class="btn btn-sm btn-primary w-100">Ajouter</button>
@@ -239,7 +254,8 @@
                               class="d-flex gap-1 justify-content-end"
                               method="post"
                               th:action="@{/stages/{id}/etapes/{etapeId}/valider(id=${stage.id}, etapeId=${etape.id})}">
-                            <select class="form-select form-select-sm" name="enseignantId" required
+                            <select sec:authorize="hasRole('ADMIN')"
+                                    class="form-select form-select-sm" name="enseignantId"
                                     style="max-width: 160px;">
                                 <option value="">Validateur</option>
                                 <option th:each="ens : ${enseignants}" th:value="${ens.id}"
@@ -249,6 +265,8 @@
                                             and stage.etudiant.encadrant.id == ens.id}">
                                 </option>
                             </select>
+                            <span sec:authorize="!hasRole('ADMIN')"
+                                  class="text-muted small align-self-center">Par vous</span>
                             <button class="btn btn-sm btn-success">Valider</button>
                         </form>
                     </td>

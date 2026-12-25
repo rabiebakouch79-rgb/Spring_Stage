@@ -15,7 +15,7 @@ etapes de progression, livrables, declarations d'avancement).
   MySQL 8.4 sous Docker
 - Deploiement : Docker + Docker Compose
 
-> Etat du projet : code complet, executable et teste (53 tests automatises),
+> Etat du projet : code complet, executable et teste (55 tests automatises),
 > authentification par session avec separation des espaces par role.
 > Validations du 2026-11-22 et du 2026-12-25 consignees en
 > [section 13](#13-journal-de-validation).
@@ -918,7 +918,7 @@ Rapports : `target/surefire-reports/`.
 | `SpaceControllerTest` | Integration MVC | Pages publiques, espace personnel enseignant/etudiant, 403 croises |
 | `AuthSecurityTest` | Integration securite | Connexion admin, echec de connexion, inscription et doublon d'email |
 
-Resultat attendu : **53 tests, 0 echec**.
+Resultat attendu : **55 tests, 0 echec**.
 
 > `clean package` execute les tests : MySQL doit etre demarre. Pour construire
 > le jar sans base, utiliser `-DskipTests`.
@@ -947,7 +947,7 @@ Resultat attendu : **53 tests, 0 echec**.
 | REST + CSR (DTO, appels HTTP) | `controller/rest` + `dto` + `static/csr/index.html` |
 | Couches et paquetages coherents | `model`, `repository`, `service`, `dto`, `controller`, `exception`, `config` |
 | Docker + Docker Compose | `Dockerfile` multi-stage + `docker-compose.yml` |
-| Tests de persistance et de service | 53 tests JUnit/Mockito/MockMvc/DataJpa/Security sur MySQL |
+| Tests de persistance et de service | 55 tests JUnit/Mockito/MockMvc/DataJpa/Security sur MySQL |
 | Unicite des emails | Verifiee entre etudiants, enseignants et comptes (creation, modification, casse differente) |
 | GitHub, branches, Pull Requests | Workflow propose (section 11) - depot a initialiser |
 | Rapport UML + video | Etape suivante |
@@ -1044,7 +1044,7 @@ Controles d'outillage :
 | Commande | Resultat |
 |---|---|
 | `mvn clean package` | **BUILD SUCCESS** |
-| `mvn test` | **53 tests, 0 echec, 0 erreur, 0 ignore** |
+| `mvn test` | **55 tests, 0 echec, 0 erreur, 0 ignore** |
 
 Detail par classe :
 
@@ -1062,10 +1062,10 @@ Detail par classe :
 | `StageRestControllerTest` | 4 | OK |
 | `EmailUniciteApiTest` | 4 | OK |
 | `EtudiantMvcControllerTest` | 2 | OK |
-| `StageMvcControllerTest` | 2 | OK |
+| `StageMvcControllerTest` | 4 | OK |
 | `SpaceControllerTest` | 8 | OK |
 | `AuthSecurityTest` | 4 | OK |
-| **Total** | **53** | **OK** |
+| **Total** | **55** | **OK** |
 
 ### 13.3 Validation fonctionnelle (SSR + securite)
 
@@ -1137,7 +1137,7 @@ Les appels ci-dessous ont ete rejoues avec une session ADMIN et le jeton CSRF
 
 | Controle | Resultat |
 |---|---|
-| `mvn test` (dont `AuthSecurityTest`, `InscriptionServiceTest`, `SpaceControllerTest`) | 53/53 OK |
+| `mvn test` (dont `AuthSecurityTest`, `InscriptionServiceTest`, `SpaceControllerTest`) | 55/55 OK |
 | Connexion admin / enseignant / etudiant | Redirection vers `/admin`, `/enseignant/espace`, `/etudiants/{id}` |
 | Mauvais mot de passe | Redirection `/login?error` |
 | Inscription valide | Compte + fiche metier crees, redirection `/login?inscription=ok` |
@@ -1182,3 +1182,10 @@ modification de l'email d'un profil ne mettait pas a jour le compte lie. Les
 services verifient desormais aussi la table `utilisateurs` et synchronisent
 l'email du compte lors d'une modification de profil (tests dedies :
 `EmailUniciteApiTest`, `EnseignantServiceTest`).
+
+Deux corrections de separation des sessions ont aussi ete apportees : l'auteur
+d'une observation et le validateur d'une etape sont **forces a l'enseignant
+connecte** (le selecteur d'auteur/validateur n'est visible que pour l'admin),
+et les liens croises entre espaces (fiche etudiant <-> fiche enseignant) ne
+sont affiches qu'a l'administrateur. Un enseignant ne peut ouvrir et modifier
+que les stages de ses propres etudiants (403 sinon).

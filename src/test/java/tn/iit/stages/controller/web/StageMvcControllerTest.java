@@ -10,15 +10,18 @@ import org.springframework.test.web.servlet.MockMvc;
 import tn.iit.stages.model.Enseignant;
 import tn.iit.stages.model.Entreprise;
 import tn.iit.stages.model.Etudiant;
+import tn.iit.stages.model.Observation;
 import tn.iit.stages.model.Stage;
 import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EntrepriseRepository;
 import tn.iit.stages.repository.EtudiantRepository;
+import tn.iit.stages.repository.ObservationRepository;
 import tn.iit.stages.repository.ReunionRepository;
 import tn.iit.stages.repository.StageRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -51,6 +54,9 @@ class StageMvcControllerTest {
 
     @Autowired
     private EnseignantRepository enseignantRepository;
+
+    @Autowired
+    private ObservationRepository observationRepository;
 
     @Test
     void ajouteUneReunionDepuisLeFormulaire() throws Exception {
@@ -108,5 +114,47 @@ class StageMvcControllerTest {
                 etudiantRepository.delete(supprime);
             });
         }
+    }
+
+    @Test
+    @WithMockUser(username = "mohamed.zayani@iit.tn", roles = "ENSEIGNANT")
+    void lAuteurDUneObservationEstToujoursLEnseignantConnecte() throws Exception {
+        Enseignant zayani = enseignantRepository
+                .findByEmail("mohamed.zayani@iit.tn").orElseThrow();
+        Enseignant autre = enseignantRepository.findAll().stream()
+                .filter(e -> !e.getId().equals(zayani.getId()))
+                .findFirst().orElseThrow();
+        Stage stage = stageRepository.findAll().stream()
+                .filter(s -> s.getEtudiant() != null
+                        && s.getEtudiant().getEncadrant() != null
+                        && zayani.getId().equals(s.getEtudiant().getEncadrant().getId()))
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(post("/stages/{id}/observations", stage.getId())
+                        .with(csrf())
+                        .param("dateObservation", "2026-12-20")
+                        .param("contenu", "Observation test auteur")
+                        .param("type", "OBSERVATION")
+                        .param("auteurId", autre.getId().toString()))
+                .andExpect(status().is3xxRedirection());
+
+        Observation derniere = observationRepository
+                .findByStageIdOrderByDateObservationDesc(stage.getId()).get(0);
+        assertThat(derniere.getAuteur()).isNotNull();
+        assertThat(derniere.getAuteur().getId()).isEqualTo(zayani.getId());
+    }
+
+    @Test
+    @WithMockUser(username = "mohamed.zayani@iit.tn", roles = "ENSEIGNANT")
+    void unEnseignantNePeutPasOuvrirLeStageDUnAutre() throws Exception {
+        Stage autreStage = stageRepository.findAll().stream()
+                .filter(s -> s.getEtudiant() != null
+                        && s.getEtudiant().getEncadrant() != null
+                        && !"mohamed.zayani@iit.tn"
+                        .equals(s.getEtudiant().getEncadrant().getEmail()))
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(get("/stages/{id}", autreStage.getId()))
+                .andExpect(status().isForbidden());
     }
 }

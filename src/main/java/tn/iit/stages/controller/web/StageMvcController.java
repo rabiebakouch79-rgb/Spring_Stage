@@ -1,6 +1,7 @@
 package tn.iit.stages.controller.web;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,7 +14,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import tn.iit.stages.config.CurrentUserService;
 import tn.iit.stages.exception.BusinessException;
+import tn.iit.stages.model.Enseignant;
 import tn.iit.stages.model.EtapeProgression;
 import tn.iit.stages.model.Livrable;
 import tn.iit.stages.model.Observation;
@@ -46,6 +49,7 @@ public class StageMvcController {
     private final ObservationService observationService;
     private final EtapeProgressionService etapeService;
     private final LivrableService livrableService;
+    private final CurrentUserService currentUserService;
 
     public StageMvcController(StageService stageService,
                               EntrepriseService entrepriseService,
@@ -54,7 +58,8 @@ public class StageMvcController {
                               ReunionService reunionService,
                               ObservationService observationService,
                               EtapeProgressionService etapeService,
-                              LivrableService livrableService) {
+                              LivrableService livrableService,
+                              CurrentUserService currentUserService) {
         this.stageService = stageService;
         this.entrepriseService = entrepriseService;
         this.etudiantService = etudiantService;
@@ -63,6 +68,7 @@ public class StageMvcController {
         this.observationService = observationService;
         this.etapeService = etapeService;
         this.livrableService = livrableService;
+        this.currentUserService = currentUserService;
     }
 
     /**
@@ -122,13 +128,15 @@ public class StageMvcController {
 
     @GetMapping("/{id}")
     public String consulter(@PathVariable Long id, Model model) {
-        model.addAttribute("stage", stageService.getById(id));
+        Stage stage = verifierAccesStage(id);
+        model.addAttribute("stage", stage);
         model.addAttribute("reunion", new Reunion());
         model.addAttribute("observation", new Observation());
         model.addAttribute("etape", new EtapeProgression());
         model.addAttribute("livrable", new Livrable());
         model.addAttribute("enseignants", enseignantService.findAll());
         model.addAttribute("typesObservation", TypeObservation.values());
+        model.addAttribute("auteurCourant", auteurCourant());
         return "stages/details";
     }
 
@@ -182,6 +190,7 @@ public class StageMvcController {
                                  @Valid @ModelAttribute("reunion") Reunion reunion,
                                  BindingResult result,
                                  RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
@@ -195,6 +204,7 @@ public class StageMvcController {
     public String supprimerReunion(@PathVariable Long id,
                                    @PathVariable Long reunionId,
                                    RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
         reunionService.delete(reunionId);
         redirectAttributes.addFlashAttribute("message", "Reunion supprimee.");
         return "redirect:/stages/" + id;
@@ -206,6 +216,11 @@ public class StageMvcController {
                                      BindingResult result,
                                      @RequestParam(required = false) Long auteurId,
                                      RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
+        Long enseignantCourant = currentUserService.enseignantId();
+        if (enseignantCourant != null) {
+            auteurId = enseignantCourant;
+        }
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
@@ -220,6 +235,7 @@ public class StageMvcController {
                                @Valid @ModelAttribute("etape") EtapeProgression etape,
                                BindingResult result,
                                RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
@@ -232,8 +248,13 @@ public class StageMvcController {
     @PostMapping("/{id}/etapes/{etapeId}/valider")
     public String validerEtape(@PathVariable Long id,
                                @PathVariable Long etapeId,
-                               @RequestParam Long enseignantId,
+                               @RequestParam(required = false) Long enseignantId,
                                RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
+        Long enseignantCourant = currentUserService.enseignantId();
+        if (enseignantCourant != null) {
+            enseignantId = enseignantCourant;
+        }
         try {
             etapeService.valider(etapeId, enseignantId);
             redirectAttributes.addFlashAttribute("message", "Etape validee.");
@@ -248,6 +269,7 @@ public class StageMvcController {
                                   @Valid @ModelAttribute("livrable") Livrable livrable,
                                   BindingResult result,
                                   RedirectAttributes redirectAttributes) {
+        verifierAccesStage(id);
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
@@ -263,6 +285,31 @@ public class StageMvcController {
         if (etudiantId != null && encadrantId != null) {
             etudiantService.affecterEncadrant(etudiantId, encadrantId);
         }
+    }
+
+    /**
+     * Un administrateur peut consulter tous les stages ; un enseignant
+     * uniquement ceux de ses etudiants (separation des sessions).
+     */
+    private Stage verifierAccesStage(Long stageId) {
+        Stage stage = stageService.getById(stageId);
+        Long enseignantId = currentUserService.enseignantId();
+        if (enseignantId != null) {
+            Long encadrantId = stage.getEtudiant() != null
+                    && stage.getEtudiant().getEncadrant() != null
+                    ? stage.getEtudiant().getEncadrant().getId() : null;
+            if (!enseignantId.equals(encadrantId)) {
+                throw new AccessDeniedException(
+                        "Ce stage ne fait pas partie de vos etudiants.");
+            }
+        }
+        return stage;
+    }
+
+    private Enseignant auteurCourant() {
+        return currentUserService.utilisateurCourant()
+                .map(tn.iit.stages.model.Utilisateur::getEnseignant)
+                .orElse(null);
     }
 
     private void preparerFormulaire(Model model) {

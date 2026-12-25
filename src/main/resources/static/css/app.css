@@ -97,6 +97,54 @@ body.app-shell {
     transform: translateY(1px);
 }
 
+.app-nav-ghost,
+.app-nav-ghost:hover,
+.app-nav-ghost:focus {
+    border: 1px solid #c5cfd7;
+    border-radius: 9px;
+    color: var(--app-text);
+    background: transparent;
+    font-weight: 700;
+}
+
+.app-nav-ghost:hover,
+.app-nav-ghost:focus {
+    border-color: var(--app-accent);
+    color: var(--app-accent-dark);
+    background: rgba(23, 107, 135, 0.08);
+}
+
+.app-navbar .navbar-text {
+    max-width: 230px;
+    overflow: hidden;
+    color: var(--app-muted);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(23, 107, 135, 0.45);
+    outline-offset: 2px;
+}
+
+.app-auth {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 80% 5%, rgba(23, 107, 135, 0.08), transparent 22rem),
+        var(--app-bg);
+    font-family: Aptos, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.app-auth .card {
+    border: 1px solid var(--app-line);
+    border-radius: var(--app-radius);
+}
+
+.app-auth .card-body {
+    color: var(--app-text);
+}
+
 .dropdown-menu {
     border: 1px solid var(--app-line);
     border-radius: 12px;
@@ -172,7 +220,7 @@ main.app-container {
 
 .btn-outline-primary,
 .btn-outline-secondary {
-    border-color: var(--app-line);
+    border-color: #c5cfd7;
     color: var(--app-text);
 }
 
@@ -215,11 +263,25 @@ main.app-container {
 }
 
 .stat-card .display-6 {
-    margin: 0.55rem 0 0.2rem;
+    margin: 0.35rem 0 0.15rem;
     color: var(--app-text);
-    font-size: 2.15rem;
+    font-size: clamp(1.9rem, 3vw, 2.4rem);
     font-weight: 750;
+    line-height: 1.05;
     letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.stat-card .card-body {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.stat-card .small:last-child {
+    margin-top: auto;
 }
 
 .stat-card .stat-label {
@@ -395,6 +457,10 @@ main.app-container {
     color: var(--app-accent-dark);
     font-weight: 700;
     text-decoration: none;
+}
+
+.table .text-end {
+    font-variant-numeric: tabular-nums;
 }
 
 .badge {
