@@ -1,10 +1,13 @@
 package tn.iit.stages.controller.web;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import tn.iit.stages.config.CurrentUserService;
 import tn.iit.stages.model.Enseignant;
 import tn.iit.stages.model.EtapeProgression;
 import tn.iit.stages.model.Etudiant;
@@ -18,8 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Espace "enseignant encadrant" : selection du profil puis tableau de bord
- * des etudiants affectes et des actions de suivi.
+ * Espace "enseignant encadrant" : tableau de bord des etudiants affectes et
+ * des actions de suivi. L'enseignant connecte voit uniquement son espace ;
+ * l'administrateur peut consulter n'importe quel enseignant.
  */
 @Controller
 @RequestMapping("/enseignant")
@@ -27,21 +31,33 @@ public class EnseignantSpaceController {
 
     private final EnseignantService enseignantService;
     private final EtudiantService etudiantService;
+    private final CurrentUserService currentUserService;
 
     public EnseignantSpaceController(EnseignantService enseignantService,
-                                     EtudiantService etudiantService) {
+                                     EtudiantService etudiantService,
+                                     CurrentUserService currentUserService) {
         this.enseignantService = enseignantService;
         this.etudiantService = etudiantService;
+        this.currentUserService = currentUserService;
     }
 
-    @GetMapping
-    public String choisirEnseignant(Model model) {
-        model.addAttribute("enseignants", enseignantService.findAll());
-        return "enseignants/choix";
+    @GetMapping("/espace")
+    public String monEspace(Model model) {
+        Long id = currentUserService.enseignantId();
+        if (id == null) {
+            throw new AccessDeniedException(
+                    "Aucune fiche enseignant n'est associee a ce compte.");
+        }
+        return construireEspace(id, model);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public String espace(@PathVariable Long id, Model model) {
+        return construireEspace(id, model);
+    }
+
+    private String construireEspace(Long id, Model model) {
         Enseignant enseignant = enseignantService.getById(id);
         List<Etudiant> etudiants = etudiantService.findByEncadrant(id);
 

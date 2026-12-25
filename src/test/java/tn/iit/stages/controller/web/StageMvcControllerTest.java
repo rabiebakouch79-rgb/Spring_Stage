@@ -4,13 +4,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import tn.iit.stages.model.Enseignant;
+import tn.iit.stages.model.Entreprise;
+import tn.iit.stages.model.Etudiant;
 import tn.iit.stages.model.Stage;
+import tn.iit.stages.repository.EnseignantRepository;
+import tn.iit.stages.repository.EntrepriseRepository;
+import tn.iit.stages.repository.EtudiantRepository;
 import tn.iit.stages.repository.ReunionRepository;
 import tn.iit.stages.repository.StageRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(username = "admin@iit.tn", roles = "ADMIN")
 class StageMvcControllerTest {
 
     @Autowired
@@ -34,12 +43,22 @@ class StageMvcControllerTest {
     @Autowired
     private ReunionRepository reunionRepository;
 
+    @Autowired
+    private EntrepriseRepository entrepriseRepository;
+
+    @Autowired
+    private EtudiantRepository etudiantRepository;
+
+    @Autowired
+    private EnseignantRepository enseignantRepository;
+
     @Test
     void ajouteUneReunionDepuisLeFormulaire() throws Exception {
         Stage stage = stageRepository.findAll().get(0);
         long nombreAvant = reunionRepository.count();
 
         mockMvc.perform(post("/stages/{id}/reunions", stage.getId())
+                        .with(csrf())
                         .param("dateReunion", "2026-12-01")
                         .param("objet", "Reunion de test MVC")
                         .param("compteRendu", "Compte rendu de test"))
@@ -47,5 +66,47 @@ class StageMvcControllerTest {
                 .andExpect(redirectedUrl("/stages/" + stage.getId()));
 
         assertThat(reunionRepository.count()).isEqualTo(nombreAvant + 1);
+    }
+
+    @Test
+    void affecteUnEncadrantDepuisLeFormulaireDeStage() throws Exception {
+        Entreprise entreprise = entrepriseRepository.findAll().get(0);
+        Enseignant enseignant = enseignantRepository.findAll().get(0);
+        long marqueur = System.currentTimeMillis();
+
+        Etudiant etudiant = etudiantRepository.save(new Etudiant(
+                "Test", "Encadrant", "encadrant." + marqueur + "@iit.tn",
+                "+216 00 000 010", "ETU-ENC-" + marqueur, "GL", "1ere annee"));
+        Long etudiantId = etudiant.getId();
+
+        try {
+            mockMvc.perform(post("/stages")
+                            .with(csrf())
+                            .param("sujet", "Stage test encadrant")
+                            .param("description", "Test d'affectation")
+                            .param("dateDebut", "2027-01-04")
+                            .param("dateFin", "2027-05-31")
+                            .param("statut", "EN_ATTENTE")
+                            .param("entrepriseId", entreprise.getId().toString())
+                            .param("etudiantId", etudiantId.toString())
+                            .param("encadrantId", enseignant.getId().toString()))
+                    .andExpect(status().is3xxRedirection());
+
+            Etudiant relu = etudiantRepository.findById(etudiantId).orElseThrow();
+            assertThat(relu.getEncadrant()).isNotNull();
+            assertThat(relu.getEncadrant().getId()).isEqualTo(enseignant.getId());
+        } finally {
+            stageRepository.findFirstByEtudiantId(etudiantId).ifPresent(stage -> {
+                stage.setEtudiant(null);
+                stageRepository.saveAndFlush(stage);
+                stageRepository.delete(stage);
+            });
+            etudiantRepository.findById(etudiantId).ifPresent(supprime -> {
+                supprime.setStage(null);
+                supprime.setEncadrant(null);
+                etudiantRepository.saveAndFlush(supprime);
+                etudiantRepository.delete(supprime);
+            });
+        }
     }
 }

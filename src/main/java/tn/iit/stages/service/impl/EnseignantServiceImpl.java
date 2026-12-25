@@ -10,6 +10,7 @@ import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EtapeProgressionRepository;
 import tn.iit.stages.repository.EtudiantRepository;
 import tn.iit.stages.repository.ObservationRepository;
+import tn.iit.stages.repository.UtilisateurRepository;
 import tn.iit.stages.service.EnseignantService;
 
 import java.util.List;
@@ -23,15 +24,18 @@ public class EnseignantServiceImpl implements EnseignantService {
     private final EtudiantRepository etudiantRepository;
     private final ObservationRepository observationRepository;
     private final EtapeProgressionRepository etapeRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     public EnseignantServiceImpl(EnseignantRepository enseignantRepository,
                                  EtudiantRepository etudiantRepository,
                                  ObservationRepository observationRepository,
-                                 EtapeProgressionRepository etapeRepository) {
+                                 EtapeProgressionRepository etapeRepository,
+                                 UtilisateurRepository utilisateurRepository) {
         this.enseignantRepository = enseignantRepository;
         this.etudiantRepository = etudiantRepository;
         this.observationRepository = observationRepository;
         this.etapeRepository = etapeRepository;
+        this.utilisateurRepository = utilisateurRepository;
     }
 
     @Override
@@ -68,21 +72,26 @@ public class EnseignantServiceImpl implements EnseignantService {
 
     @Override
     public Enseignant create(Enseignant enseignant) {
-        verifierEmailDisponible(enseignant.getEmail(), null);
+        String email = normaliser(enseignant.getEmail());
+        verifierEmailDisponible(email, null);
+        enseignant.setEmail(email);
         return enseignantRepository.save(enseignant);
     }
 
     @Override
     public Enseignant update(Long id, Enseignant donnees) {
         Enseignant existant = getById(id);
-        verifierEmailDisponible(donnees.getEmail(), id);
+        String email = normaliser(donnees.getEmail());
+        verifierEmailDisponible(email, id);
         existant.setNom(donnees.getNom());
         existant.setPrenom(donnees.getPrenom());
-        existant.setEmail(donnees.getEmail());
+        existant.setEmail(email);
         existant.setTelephone(donnees.getTelephone());
         existant.setGrade(donnees.getGrade());
         existant.setSpecialite(donnees.getSpecialite());
-        return enseignantRepository.save(existant);
+        Enseignant enregistre = enseignantRepository.save(existant);
+        synchroniserCompte(enregistre.getId(), email);
+        return enregistre;
     }
 
     @Override
@@ -114,5 +123,25 @@ public class EnseignantServiceImpl implements EnseignantService {
         if (etudiantRepository.findByEmail(email).isPresent()) {
             throw new BusinessException("Cet email est deja utilise par un etudiant.");
         }
+        utilisateurRepository.findByEmail(email).ifPresent(compte -> {
+            boolean memeProfil = idIgnore != null && compte.getEnseignant() != null
+                    && idIgnore.equals(compte.getEnseignant().getId());
+            if (!memeProfil) {
+                throw new BusinessException("Cet email est deja utilise par un compte utilisateur.");
+            }
+        });
+    }
+
+    private void synchroniserCompte(Long enseignantId, String email) {
+        utilisateurRepository.findByEnseignantId(enseignantId).ifPresent(compte -> {
+            if (!email.equals(compte.getEmail())) {
+                compte.setEmail(email);
+                utilisateurRepository.save(compte);
+            }
+        });
+    }
+
+    private String normaliser(String email) {
+        return email == null ? null : email.trim().toLowerCase();
     }
 }

@@ -15,18 +15,26 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.iit.stages.dto.DtoMapper;
 import tn.iit.stages.dto.StageDto;
 import tn.iit.stages.model.StatutStage;
+import tn.iit.stages.service.EtudiantService;
 import tn.iit.stages.service.StageService;
 
 import java.util.List;
 
+/**
+ * API REST des stages. L'encadrantId optionnel, lorsqu'il est fourni avec un
+ * etudiant, affecte l'enseignant encadrant sur la fiche etudiant (meme
+ * comportement que le formulaire SSR).
+ */
 @RestController
 @RequestMapping("/api/stages")
 public class StageRestController {
 
     private final StageService stageService;
+    private final EtudiantService etudiantService;
 
-    public StageRestController(StageService stageService) {
+    public StageRestController(StageService stageService, EtudiantService etudiantService) {
         this.stageService = stageService;
+        this.etudiantService = etudiantService;
     }
 
     @GetMapping
@@ -49,19 +57,28 @@ public class StageRestController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public StageDto creer(@Valid @RequestBody StageDto dto) {
-        return DtoMapper.toDto(stageService.create(
-                DtoMapper.toEntity(dto), dto.entrepriseId(), dto.etudiantId()));
+        tn.iit.stages.model.Stage cree = stageService.create(
+                DtoMapper.toEntity(dto), dto.entrepriseId(), dto.etudiantId());
+        affecterEncadrant(dto);
+        return DtoMapper.toDto(stageService.getById(cree.getId()));
     }
 
     @PutMapping("/{id}")
     public StageDto modifier(@PathVariable Long id, @Valid @RequestBody StageDto dto) {
-        return DtoMapper.toDto(stageService.update(
-                id, DtoMapper.toEntity(dto), dto.entrepriseId(), dto.etudiantId()));
+        stageService.update(id, DtoMapper.toEntity(dto), dto.entrepriseId(), dto.etudiantId());
+        affecterEncadrant(dto);
+        return DtoMapper.toDto(stageService.getById(id));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
         stageService.delete(id);
+    }
+
+    private void affecterEncadrant(StageDto dto) {
+        if (dto.etudiantId() != null && dto.encadrantId() != null) {
+            etudiantService.affecterEncadrant(dto.etudiantId(), dto.encadrantId());
+        }
     }
 }

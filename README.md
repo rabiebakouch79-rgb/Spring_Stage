@@ -9,12 +9,16 @@ etapes de progression, livrables, declarations d'avancement).
 
 - Interface **SSR** : Spring MVC + Thymeleaf
 - Interface **CSR** : API REST + page JavaScript (`fetch`)
+- Securite : Spring Security (sessions, roles ADMIN / ENSEIGNANT / ETUDIANT,
+  mots de passe BCrypt, inscription publique)
 - Persistance : Spring Data JPA / Hibernate sur **MySQL (XAMPP)** en local,
   MySQL 8.4 sous Docker
 - Deploiement : Docker + Docker Compose
 
-> Etat du projet : code complet, executable et teste (13 tests automatises).
-> Validation du 2026-11-22 consignee en [section 13](#13-journal-de-validation).
+> Etat du projet : code complet, executable et teste (53 tests automatises),
+> authentification par session avec separation des espaces par role.
+> Validations du 2026-11-22 et du 2026-12-25 consignees en
+> [section 13](#13-journal-de-validation).
 > Restent a produire : rapport UML (15-20 pages), video de demonstration et depot
 > GitHub avec branches et Pull Requests.
 
@@ -56,11 +60,19 @@ Prerequis deja installes sur ce poste : **JDK 21**, **Maven 3.9.11** et
    Au premier demarrage, la base `springJpaStages` est creee et remplie avec les
    donnees de demonstration ; les demarrages suivants conservent ces donnees.
 
-6. **Verifier que l'application repond** :
-   `/`, `/admin`, `/enseignant`, `/etudiant`, `/etudiants/1`, `/stages/1`,
-   `/csr/index.html`, `/api/statistiques`.
+6. **Se connecter** sur <http://localhost:8080/login> avec un compte de
+   demonstration (section 6) : `admin@iit.tn` / `Admin@2026`,
+   `mohamed.zayani@iit.tn` / `Enseignant@2026` ou
+   `ahmed.bensalah@iit.tn` / `Etudiant@2026`. L'inscription publique est
+   disponible sur `/register`.
 
-7. **Arreter** l'application avec `Ctrl+C` dans le terminal.
+7. **Verifier que l'application repond** : `/`, `/login`, `/register`,
+   `/admin` (apres connexion admin), `/enseignant/espace` (enseignant),
+   `/etudiant/espace` (etudiant), `/stages/1`, `/csr/index.html` et
+   `/api/statistiques` (admin). Sans session, les pages protegees redirigent
+   vers `/login`.
+
+8. **Arreter** l'application avec `Ctrl+C` dans le terminal.
 
 | Besoin | Commande |
 |---|---|
@@ -96,11 +108,14 @@ diagnostic des erreurs) sont dans les sections [4](#4-prerequis) et
 
 ## 1. Presentation fonctionnelle
 
-Trois espaces explicites sont proposes des la page d'accueil (`/`) :
-**administration** (`/admin`), **enseignant** (`/enseignant`) et **etudiant**
-(`/etudiant`). L'authentification n'est pas demandee par le sujet (voir
-[Limites](#12-limites-et-perspectives)) : chaque espace permet de choisir le
-profil (enseignant ou etudiant) avant d'acceder a ses donnees.
+L'application est protegee par une authentification par session (Spring
+Security) : chaque utilisateur possede un compte avec un role
+(**administrateur**, **enseignant** ou **etudiant**) et n'accede qu'a son
+perimetre. L'inscription publique (`/register`) cree un compte etudiant ou
+enseignant et la fiche metier associee ; le compte administrateur est
+initialise avec les donnees de demonstration. Les anciens selecteurs de profil
+ont ete remplaces par des espaces personnels (`/enseignant/espace`,
+`/etudiant/espace`) et l'API REST est reservee au role ADMIN.
 
 ### Administrateur pedagogique
 
@@ -727,20 +742,23 @@ Apres une modification du code, relancer `docker compose up --build`.
 
 | URL | Description |
 |---|---|
-| `/` | Accueil : choix de l'espace (administrateur / enseignant / etudiant) |
+| `/` | Accueil public ; un utilisateur connecte est redirige vers son espace |
+| `/login` | Formulaire de connexion (email + mot de passe) |
+| `/register` | Inscription publique (etudiant ou enseignant) |
 | `/admin` | Espace administrateur : tableau de bord et statistiques |
 | `/etudiants` | Admin : liste / recherche / CRUD des etudiants |
-| `/etudiants/{id}` | Espace etudiant : stage, avancement, reunions, livrables, observations |
+| `/etudiants/{id}` | Espace etudiant (ou admin) : stage, avancement, livrables, observations |
 | `/enseignants` | Admin : liste / CRUD des enseignants |
 | `/enseignants/{id}` | Admin : detail d'un enseignant et de ses etudiants |
-| `/enseignant` | Espace enseignant : choix du profil |
-| `/enseignant/{id}` | Espace enseignant : etudiants affectes, etapes a valider, suivi |
-| `/etudiant` | Espace etudiant : choix du profil |
+| `/enseignant/espace` | Espace personnel de l'enseignant connecte |
+| `/enseignant/{id}` | Admin : espace d'un enseignant donne |
+| `/etudiant/espace` | Redirige l'etudiant connecte vers sa fiche |
 | `/entreprises` | Admin : liste / CRUD des entreprises |
 | `/stages` | Admin : liste filtrable des stages |
 | `/stages/{id}` | Suivi detaille : reunions, observations, etapes, livrables |
-| `/csr/index.html` | Interface CSR (JavaScript + API REST) |
-| `/api/...` | API REST (voir section 7) |
+| `/csr/index.html` | Interface CSR (JavaScript + API REST), reservee a l'admin |
+| `/logout` | Deconnexion (POST) |
+| `/api/...` | API REST reservee au role ADMIN (voir section 7) |
 
 Donnees creees au premier demarrage (si la base est vide) :
 
@@ -754,9 +772,28 @@ Ces donnees sont stockees dans MySQL (`springJpaStages`) et persistent entre
 les redemarrages. Pour les consulter : phpMyAdmin (<http://localhost/phpmyadmin>)
 ou `D:\xampp\mysql\bin\mysql.exe -u root`.
 
+### Comptes de demonstration
+
+| Role | Email | Mot de passe | Perimetre |
+|---|---|---|---|
+| Administrateur | `admin@iit.tn` | `Admin@2026` | tout : CRUD, statistiques, CSR, espaces de consultation |
+| Enseignant | `mohamed.zayani@iit.tn` | `Enseignant@2026` | son espace, reunion/observations/validation des etapes |
+| Etudiant | `ahmed.bensalah@iit.tn` | `Etudiant@2026` | sa fiche uniquement (avancement, livrables, observations) |
+
+Les comptes sont crees par `DataInitializer` (mots de passe BCrypt) uniquement
+si la table `utilisateurs` est vide. L'inscription (`/register`) cree ensuite
+de nouveaux comptes etudiants ou enseignants.
+
 ---
 
 ## 7. API REST
+
+> Acces : l'API est reservee au role **ADMIN** (session authentifiee). Les
+> ecritures (POST/PUT/DELETE) exigent le jeton CSRF : lire le cookie
+> `XSRF-TOKEN` et l'envoyer dans l'en-tete `X-XSRF-TOKEN` (la page CSR le fait
+> automatiquement). Sans session, redirection vers `/login` ; sans jeton, 403.
+> Pour les POST des ressources enfant (reunions, observations, etapes,
+> livrables, avancements), le `stageId` est fourni dans le corps JSON.
 
 ### 7.1 Endpoints
 
@@ -770,7 +807,7 @@ ou `D:\xampp\mysql\bin\mysql.exe -u root`.
 | GET/PUT/DELETE | `/api/enseignants/{id}` | Consulter / modifier / supprimer |
 | GET/POST | `/api/entreprises` | Lister (`?q=`) / creer |
 | GET/PUT/DELETE | `/api/entreprises/{id}` | Consulter / modifier / supprimer |
-| GET/POST | `/api/stages` | Lister (`?q=` ou `?statut=`) / creer |
+| GET/POST | `/api/stages` | Lister (`?q=` ou `?statut=`) / creer (encadrantId optionnel) |
 | GET/PUT/DELETE | `/api/stages/{id}` | Consulter / modifier / supprimer |
 | GET/POST | `/api/reunions?stageId=` | Lister / creer une reunion |
 | PUT/DELETE | `/api/reunions/{id}` | Modifier / supprimer |
@@ -786,6 +823,9 @@ ou `D:\xampp\mysql\bin\mysql.exe -u root`.
 | GET | `/api/statistiques` | Indicateurs agreges |
 
 ### 7.2 Exemples (PowerShell)
+
+> Les appels ci-dessous supposent une session ADMIN ouverte et le jeton CSRF
+> (voir 13.6). Les endpoints GET fonctionnent tels quels une fois connecte.
 
 ```powershell
 # Lister les etudiants
@@ -865,13 +905,20 @@ Rapports : `target/surefire-reports/`.
 | `StageManagementApplicationTests` | Integration | Chargement du contexte Spring |
 | `StageRepositoryTest` | `@DataJpaTest` | Requetes derivees et agregation JPQL |
 | `EtudiantServiceTest` | Unitaire (Mockito) | Affectation d'encadrant, blocage de suppression |
+| `StageServiceTest` | Unitaire (Mockito) | Dates incoherentes, entreprise obligatoire/inconnue, etudiant deja affecte/inconnu, creation |
+| `EnseignantServiceTest` | Unitaire (Mockito) | Suppression bloquee (etudiants/observations/etapes), email croise et compte |
+| `EntrepriseServiceTest` | Unitaire (Mockito) | Suppression bloquee si stages associes |
+| `EtapeProgressionServiceTest` | Unitaire (Mockito) | Validation (sans enseignant, deja validee, inconnue), etape sur stage inconnu |
+| `InscriptionServiceTest` | Unitaire (Mockito) | Email unique, fiche etudiante, refus du role ADMIN, numero obligatoire |
 | `DeclarationAvancementServiceTest` | Unitaire (Mockito) | Date par defaut, pourcentage 0-100 |
-| `StageRestControllerTest` | `@WebMvcTest` | Liste JSON, 404 ressource, 400 parametre |
-| `StageMvcControllerTest` | Integration MVC | Non-regression : formulaire de reunion |
-| `EtudiantMvcControllerTest` | Integration MVC | Declaration d'avancement et depot de livrable |
-| `SpaceControllerTest` | Integration MVC | Accueil et acces aux trois espaces acteurs |
+| `StageRestControllerTest` | `@WebMvcTest` | Liste JSON, 404, 400, affectation de l'encadrant (ADMIN) |
+| `EmailUniciteApiTest` | Integration REST | Email unique entre etudiant/enseignant/compte, casse, synchronisation du compte |
+| `StageMvcControllerTest` | Integration MVC | Formulaire de reunion et affectation d'encadrant depuis la fiche stage (ADMIN) |
+| `EtudiantMvcControllerTest` | Integration MVC | Declaration d'avancement et depot de livrable (ADMIN) |
+| `SpaceControllerTest` | Integration MVC | Pages publiques, espace personnel enseignant/etudiant, 403 croises |
+| `AuthSecurityTest` | Integration securite | Connexion admin, echec de connexion, inscription et doublon d'email |
 
-Resultat attendu : **13 tests, 0 echec**.
+Resultat attendu : **53 tests, 0 echec**.
 
 > `clean package` execute les tests : MySQL doit etre demarre. Pour construire
 > le jar sans base, utiliser `-DskipTests`.
@@ -884,9 +931,9 @@ Resultat attendu : **13 tests, 0 echec**.
 |---|---|
 | Gerer les etudiants et les enseignants | CRUD SSR `/etudiants`, `/enseignants` + API REST |
 | Gerer les entreprises d'accueil | CRUD SSR `/entreprises` + API REST |
-| Affecter un enseignant a un etudiant | Selecteur dans la fiche etudiant + `PUT /api/etudiants/{id}/encadrant/{enseignantId}` |
+| Affecter un enseignant a un etudiant | Selecteur dans la fiche etudiant, dans la fiche stage, `encadrantId` optionnel de `POST/PUT /api/stages`, et `PUT /api/etudiants/{id}/encadrant/{enseignantId}` |
 | Consulter les stages et leurs statistiques | `/stages`, tableau de bord `/`, `GET /api/statistiques` |
-| Consulter les etudiants affectes (enseignant) | `/enseignants/{id}` |
+| Consulter les etudiants affectes (enseignant) | `/enseignant/espace` (session de l'enseignant connecte) |
 | Gerer les reunions de suivi | Ajout/suppression en SSR, CRUD complet en REST |
 | Ajouter observations et recommandations | Formulaire `/stages/{id}` (type Observation/Recommandation) + API |
 | Valider les etapes de progression | Bouton "Valider" dans `/stages/{id}` + `PUT /api/etapes/{id}/valider` |
@@ -894,12 +941,14 @@ Resultat attendu : **13 tests, 0 echec**.
 | Declarer l'avancement de ses travaux (etudiant) | Formulaire `/etudiants/{id}` + `POST /api/avancements` |
 | Deposer informations/liens des livrables (etudiant) | Formulaire `/etudiants/{id}` + `POST /api/livrables` |
 | Consulter les observations de son encadrant | Section dediee dans `/etudiants/{id}` |
-| Trois espaces acteurs | Accueil `/` + `/admin`, `/enseignant`, `/etudiant` |
+| Trois espaces acteurs | Accueil public `/` + `/admin` (ADMIN), `/enseignant/espace`, `/etudiant/espace` |
+| Authentification et separation des sessions (exigence ajoutee) | Spring Security stateful : inscription `/register`, connexion `/login`, roles ADMIN/ENSEIGNANT/ETUDIANT, BCrypt, 403 sur les perimetres croises |
 | SSR (Thymeleaf, MVC, formulaires, navigation) | `controller/web` + `templates/` (layout + 17 vues) |
 | REST + CSR (DTO, appels HTTP) | `controller/rest` + `dto` + `static/csr/index.html` |
 | Couches et paquetages coherents | `model`, `repository`, `service`, `dto`, `controller`, `exception`, `config` |
 | Docker + Docker Compose | `Dockerfile` multi-stage + `docker-compose.yml` |
-| Tests de persistance et de service | 13 tests JUnit/Mockito/MockMvc/DataJpa sur MySQL |
+| Tests de persistance et de service | 53 tests JUnit/Mockito/MockMvc/DataJpa/Security sur MySQL |
+| Unicite des emails | Verifiee entre etudiants, enseignants et comptes (creation, modification, casse differente) |
 | GitHub, branches, Pull Requests | Workflow propose (section 11) - depot a initialiser |
 | Rapport UML + video | Etape suivante |
 
@@ -937,8 +986,12 @@ Cette organisation fournit les elements demandes dans la section 5 du rapport
 
 ## 12. Limites et perspectives
 
-- **Authentification / roles** : hors perimetre du sujet ; les trois acteurs sont
-  separes par des ecrans dedies. Spring Security pourrait etre ajoute.
+- **Authentification** : mise en oeuvre par session (Spring Security, comptes en
+  base, BCrypt, roles et inscription publique). Perspectives : jetons JWT pour
+  des clients externes, verification d'email, reinitialisation de mot de passe,
+  protection contre le brute force et pages 403/404 personnalisees.
+- **CSRF et API** : le jeton est transmis par cookie `XSRF-TOKEN` + en-tete
+  `X-XSRF-TOKEN` ; la protection reste active (pas de `csrf().disable()`).
 - **Tests dependants de MySQL** : les tests d'integration necessitent XAMPP
   demarre (pas de base embarquee) ; une alternative serait Testcontainers.
 - **Pagination** : les listes principales ne sont pas paginees (l'atelier
@@ -959,7 +1012,9 @@ Cette organisation fournit les elements demandes dans la section 5 du rapport
 ## 13. Journal de validation
 
 Validation realisee le **2026-11-22** sur le poste de developpement, apres
-suppression de H2 et du wrapper Maven, avec la base XAMPP/MySQL.
+suppression de H2 et du wrapper Maven, avec la base XAMPP/MySQL. Une seconde
+passe du **2026-12-25** couvre l'authentification par session et la separation
+des espaces par role.
 
 ### 13.1 Environnement
 
@@ -973,6 +1028,7 @@ suppression de H2 et du wrapper Maven, avec la base XAMPP/MySQL.
 | Bases de test | `springJpaStagesTest`, `springJpaStagesJpaTest` |
 | Framework | Spring Boot 3.5.5 / Java 21 |
 | Driver JDBC | MySQL Connector/J 9.4.0 |
+| Securite | Spring Security 6 (sessions), BCrypt, Thymeleaf Extras Spring Security |
 
 Controles d'outillage :
 
@@ -988,7 +1044,7 @@ Controles d'outillage :
 | Commande | Resultat |
 |---|---|
 | `mvn clean package` | **BUILD SUCCESS** |
-| `mvn test` | **13 tests, 0 echec, 0 erreur, 0 ignore** |
+| `mvn test` | **53 tests, 0 echec, 0 erreur, 0 ignore** |
 
 Detail par classe :
 
@@ -997,42 +1053,57 @@ Detail par classe :
 | `StageManagementApplicationTests` | 1 | OK |
 | `StageRepositoryTest` | 1 | OK |
 | `EtudiantServiceTest` | 2 | OK |
+| `InscriptionServiceTest` | 4 | OK |
 | `DeclarationAvancementServiceTest` | 2 | OK |
-| `StageRestControllerTest` | 3 | OK |
+| `StageServiceTest` | 6 | OK |
+| `EnseignantServiceTest` | 6 | OK |
+| `EntrepriseServiceTest` | 2 | OK |
+| `EtapeProgressionServiceTest` | 5 | OK |
+| `StageRestControllerTest` | 4 | OK |
+| `EmailUniciteApiTest` | 4 | OK |
 | `EtudiantMvcControllerTest` | 2 | OK |
-| `StageMvcControllerTest` | 1 | OK |
-| `SpaceControllerTest` | 1 | OK |
+| `StageMvcControllerTest` | 2 | OK |
+| `SpaceControllerTest` | 8 | OK |
+| `AuthSecurityTest` | 4 | OK |
+| **Total** | **53** | **OK** |
 
-### 13.3 Validation fonctionnelle (SSR)
+### 13.3 Validation fonctionnelle (SSR + securite)
 
-Application demarree sur le port de validation `8099`, puis verification HTTP de
-chaque route :
+Application demarree sur le port de validation `8099` (passe du 2026-12-25) et
+verifiee avec des sessions distinctes par role :
 
-| Route | Contenu verifie | Code |
+| Scenario | Contenu verifie | Resultat |
 |---|---|---|
-| `/` | Accueil : 3 cartes Administration / Enseignant / Etudiant | 200 |
-| `/admin` | Badge administrateur, statistiques, liens CRUD | 200 |
-| `/enseignant` | Liste de choix des enseignants | 200 |
-| `/enseignant/1` | Badge enseignant, etudiants affectes, etapes a valider | 200 |
-| `/enseignant/2` | Etudiant sans stage affiche "Aucun stage" | 200 |
-| `/etudiant` | Liste de choix des etudiants | 200 |
-| `/etudiants/1` | Badge etudiant, avancement, livrable, observations | 200 |
-| `/etudiants/5` | Etudiant sans stage : message explicite | 200 |
-| `/etudiants`, `/enseignants` | Listes CRUD | 200 |
-| `/enseignants/1`, `/stages`, `/stages/1` | Detail, liste et fiche stage | 200 |
-| `/entreprises` | Liste des entreprises | 200 |
-| `/csr/index.html` | Page CSR chargee | 200 |
-| `/api/statistiques` | JSON des indicateurs | 200 |
+| `/` anonyme | Accueil public : presentation + CTA connexion/inscription | 200 |
+| `/` connecte (admin / enseignant / etudiant) | Redirection vers `/admin`, `/enseignant/espace`, `/etudiant/espace` | 302 |
+| `/login`, `/register` anonymes | Formulaires affiches | 200 |
+| `/admin` anonyme | Redirection vers `/login` | 302 |
+| Connexion admin | Redirection vers `/admin` | 302 -> 200 |
+| `/admin` (admin) | Tableau de bord, statistiques, liens CRUD | 200 |
+| `/enseignant/1` (admin) | Espace d'un enseignant, etudiants affectes | 200 |
+| Connexion enseignant | Redirection vers `/enseignant/espace` | 302 -> 200 |
+| `/enseignant/espace` (enseignant) | Ses etudiants, etapes a valider | 200 |
+| `/admin` (enseignant) | Acces refuse | 403 |
+| Connexion etudiant | Redirection vers `/etudiants/{id}` (sa fiche) | 302 -> 200 |
+| `/etudiants/{id}` (etudiant) | Sa fiche : avancement, livrables, observations | 200 |
+| `/etudiants/{autre}` (etudiant) | Acces refuse | 403 |
+| `/admin` (etudiant) | Acces refuse | 403 |
+| `/csr/index.html` (admin) | Page CSR chargee | 200 |
+| `/api/statistiques` (admin) | JSON des indicateurs | 200 |
+| `/api/statistiques` anonyme | Redirection vers `/login` | 302 |
 | `/h2-console` | H2 supprime | 404 |
 
 Controles de contenu et de logs :
 
-- Navbar : `Accueil`, `Administration`, `Espace enseignant`, `Espace etudiant`,
-  `Interface CSR` presents sur toutes les pages.
-- Fiche stage `/stages/1` : reunions, observations, etapes et livrables affiches.
+- Navbar : Administration (ADMIN), Mon espace (ENSEIGNANT/ETUDIANT), Interface
+  CSR (ADMIN), email + deconnexion si connecte, Connexion/Inscription sinon.
+- Fiche stage et espace etudiant : actions affichees selon le role.
 - Aucun `ERROR` dans les logs ; sortie d'erreur vide.
 
 ### 13.4 Contrats de l'API REST
+
+Les appels ci-dessous ont ete rejoues avec une session ADMIN et le jeton CSRF
+(cookie `XSRF-TOKEN` renvoye dans `X-XSRF-TOKEN`).
 
 | Scenario | Attendu | Obtenu |
 |---|---|---|
@@ -1046,18 +1117,38 @@ Controles de contenu et de logs :
 | `POST /api/avancements` pourcentage > 100 | 400 | 400 |
 | `PUT /api/reunions/{id}`, `DELETE /api/reunions/{id}` | 200 / 204 | 200 / 204 |
 | Parametre obligatoire manquant | 400 | 400 |
+| `POST /api/etudiants` sans jeton CSRF | 403 | 403 |
+| `POST /api/etudiants` avec jeton invalide | 403 | 403 |
+| `POST /api/etudiants` (ADMIN + CSRF) | 201 | 201 |
+| `DELETE /api/etudiants/{id}` (ADMIN + CSRF) | 204 | 204 |
 
 ### 13.5 Persistance MySQL
 
 | Controle | Resultat |
 |---|---|
-| Tables creees par Hibernate | `etudiant`, `enseignant`, `entreprise`, `stage`, `reunion`, `observation`, `etape_progression`, `livrable`, `declaration_avancement` |
+| Tables creees par Hibernate | `etudiant`, `enseignant`, `entreprise`, `stage`, `reunion`, `observation`, `etape_progression`, `livrable`, `declaration_avancement`, `utilisateurs` |
 | Donnees de demonstration | 3 entreprises, 3 enseignants, 5 etudiants, 3 stages, 2 reunions, 3 observations, 8 etapes, 3 livrables, 3 declarations |
+| Comptes de demonstration | `admin@iit.tn`, `mohamed.zayani@iit.tn`, `ahmed.bensalah@iit.tn` (BCrypt, crees si la table est vide) |
 | Creation via `POST /api/etudiants` puis redemarrage | Etudiant toujours present (`id=6`) |
 | Nombre de stages apres redemarrage | 3 (inchange) : `DataInitializer` ne duplique pas |
 | Nettoyage | Etudiant de test supprime via `DELETE` |
 
-### 13.6 Points non valides a ce stade
+### 13.6 Authentification et separation des sessions
+
+| Controle | Resultat |
+|---|---|
+| `mvn test` (dont `AuthSecurityTest`, `InscriptionServiceTest`, `SpaceControllerTest`) | 53/53 OK |
+| Connexion admin / enseignant / etudiant | Redirection vers `/admin`, `/enseignant/espace`, `/etudiants/{id}` |
+| Mauvais mot de passe | Redirection `/login?error` |
+| Inscription valide | Compte + fiche metier crees, redirection `/login?inscription=ok` |
+| Inscription avec email deja utilise | Formulaire reaffiche avec message d'erreur |
+| Role ADMIN poste a l'inscription | Refuse par le service (`BusinessException`) |
+| Acces croise (enseignant -> `/admin`, etudiant -> fiche d'un autre) | 403 |
+| `POST` API sans jeton CSRF / jeton invalide | 403 |
+| Mots de passe en base | BCrypt (aucun mot de passe en clair) |
+| Deconnexion | `POST /logout` -> `/login?logout` |
+
+### 13.7 Points non valides a ce stade
 
 | Element | Statut |
 |---|---|
@@ -1065,3 +1156,29 @@ Controles de contenu et de logs :
 | Depot GitHub (branches, PRs) | A initialiser par l'equipe |
 | Rapport UML (15-20 pages) | A produire |
 | Video de demonstration | A produire |
+
+### 13.8 Passe de validation complete (2026-12-25)
+
+Trois passes executees contre l'application reelle (port 8099, MySQL XAMPP) :
+
+| Passe | Contenu | Resultat |
+|---|---|---|
+| Matrice API | 46 verifications : unicite email (etudiant/enseignant/compte, casse, modification), CRUD des ressources, regles metier (dates, double affectation, suppressions bloquees), codes 400/404/409/403, cascade, CSRF | **46/46** |
+| Roles + SSR + CSR | 39 verifications : acces anonymes, matrice de roles, formulaires SSR (stage + encadrant, reunion, observation, etape + validation, livrable), avancement etudiant, refus croises, deconnexion | **39/39** |
+| Persistance | Creation d'une entreprise, arret complet, redemarrage, relecture puis suppression | **OK** |
+
+Controles d'integrite SQL (apres nettoyage des donnees de test) :
+
+| Controle | Resultat |
+|---|---|
+| Emails dupliques entre etudiant et enseignant (insensible a la casse) | 0 |
+| Email de profil incoherent avec le role du compte | 0 |
+| Comptes sans fiche (hors admin) ou fiches sans compte attendu | 0 |
+| Etudiant affecte a plusieurs stages | 0 |
+
+Correction issue de cette passe : un profil (etudiant/enseignant) pouvait
+reutiliser l'email d'un **compte** existant (ex. `admin@iit.tn`) et la
+modification de l'email d'un profil ne mettait pas a jour le compte lie. Les
+services verifient desormais aussi la table `utilisateurs` et synchronisent
+l'email du compte lors d'une modification de profil (tests dedies :
+`EmailUniciteApiTest`, `EnseignantServiceTest`).

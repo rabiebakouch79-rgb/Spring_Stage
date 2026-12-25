@@ -1,28 +1,32 @@
 package tn.iit.stages.controller.web;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import tn.iit.stages.service.EtudiantService;
+import tn.iit.stages.config.CurrentUserService;
 
 /**
- * Espace "etudiant stagiaire" : selection du profil puis redirection vers
- * l'espace etudiant existant (/etudiants/{id}).
+ * Espace "etudiant stagiaire" : redirige le compte connecte vers sa propre
+ * fiche (/etudiants/{id}). Les autres fiches sont inaccessibles.
  */
 @Controller
 @RequestMapping("/etudiant")
 public class EtudiantSpaceController {
 
-    private final EtudiantService etudiantService;
+    private final CurrentUserService currentUserService;
 
-    public EtudiantSpaceController(EtudiantService etudiantService) {
-        this.etudiantService = etudiantService;
+    public EtudiantSpaceController(CurrentUserService currentUserService) {
+        this.currentUserService = currentUserService;
     }
 
-    @GetMapping
-    public String choisirEtudiant(Model model) {
-        model.addAttribute("etudiants", etudiantService.findAll());
-        return "etudiants/choix";
+    @GetMapping("/espace")
+    public String monEspace() {
+        Long id = currentUserService.etudiantId();
+        if (id == null) {
+            throw new AccessDeniedException(
+                    "Aucune fiche etudiante n'est associee a ce compte.");
+        }
+        return "redirect:/etudiants/" + id;
     }
 }

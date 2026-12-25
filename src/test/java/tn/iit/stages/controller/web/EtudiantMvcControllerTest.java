@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import tn.iit.stages.model.Stage;
@@ -12,6 +13,7 @@ import tn.iit.stages.repository.LivrableRepository;
 import tn.iit.stages.repository.StageRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(username = "admin@iit.tn", roles = "ADMIN")
 class EtudiantMvcControllerTest {
 
     @Autowired
@@ -51,6 +54,7 @@ class EtudiantMvcControllerTest {
         long nombreAvant = declarationRepository.count();
 
         mockMvc.perform(post("/etudiants/{id}/avancement", etudiantId)
+                        .with(csrf())
                         .param("dateDeclaration", "2026-12-05")
                         .param("pourcentage", "65")
                         .param("commentaire", "Test MVC"))
@@ -67,6 +71,7 @@ class EtudiantMvcControllerTest {
         long nombreAvant = livrableRepository.count();
 
         mockMvc.perform(post("/etudiants/{id}/livrables", etudiantId)
+                        .with(csrf())
                         .param("titre", "Livrable MVC")
                         .param("url", "https://example.com/livrable-mvc")
                         .param("description", "Test MVC"))

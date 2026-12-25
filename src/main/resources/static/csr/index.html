@@ -89,6 +89,20 @@
 <script>
     const ALERT = document.getElementById('alert');
 
+    function jetonCsrf() {
+        const correspondance = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return correspondance ? decodeURIComponent(correspondance[1]) : null;
+    }
+
+    function entetesJson() {
+        const entetes = {'Content-Type': 'application/json'};
+        const jeton = jetonCsrf();
+        if (jeton) {
+            entetes['X-XSRF-TOKEN'] = jeton;
+        }
+        return entetes;
+    }
+
     function afficherAlerte(message, type) {
         ALERT.className = 'alert alert-' + type;
         ALERT.textContent = message;
@@ -114,6 +128,9 @@
                 fetch('/api/stages')
             ]);
             reponses.forEach(r => {
+                if (r.redirected) {
+                    throw new Error('Session expiree : reconnectez-vous en tant qu\'administrateur.');
+                }
                 if (!r.ok) {
                     throw new Error('HTTP ' + r.status);
                 }
@@ -168,7 +185,7 @@
         try {
             const reponse = await fetch('/api/etudiants', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: entetesJson(),
                 body: JSON.stringify(donnees)
             });
             if (!reponse.ok) {

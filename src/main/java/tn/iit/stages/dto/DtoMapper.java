@@ -85,7 +85,9 @@ public final class DtoMapper {
                 entreprise == null ? null : entreprise.getId(),
                 entreprise == null ? null : entreprise.getRaisonSociale(),
                 etudiant == null ? null : etudiant.getId(),
-                etudiant == null ? null : etudiant.getNomComplet());
+                etudiant == null ? null : etudiant.getNomComplet(),
+                etudiant == null || etudiant.getEncadrant() == null
+                        ? null : etudiant.getEncadrant().getId());
     }
 
     public static Stage toEntity(StageDto d) {

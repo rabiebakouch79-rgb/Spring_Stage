@@ -101,6 +101,7 @@ public class StageMvcController {
                         BindingResult result,
                         @RequestParam Long entrepriseId,
                         @RequestParam(required = false) Long etudiantId,
+                        @RequestParam(required = false) Long encadrantId,
                         Model model,
                         RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
@@ -109,6 +110,7 @@ public class StageMvcController {
         }
         try {
             Stage cree = stageService.create(stage, entrepriseId, etudiantId);
+            affecterEncadrantSiDemande(etudiantId, encadrantId);
             redirectAttributes.addFlashAttribute("message", "Stage cree avec succes.");
             return "redirect:/stages/" + cree.getId();
         } catch (BusinessException ex) {
@@ -143,6 +145,7 @@ public class StageMvcController {
                            BindingResult result,
                            @RequestParam Long entrepriseId,
                            @RequestParam(required = false) Long etudiantId,
+                           @RequestParam(required = false) Long encadrantId,
                            Model model,
                            RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
@@ -151,6 +154,7 @@ public class StageMvcController {
         }
         try {
             stageService.update(id, stage, entrepriseId, etudiantId);
+            affecterEncadrantSiDemande(etudiantId, encadrantId);
             redirectAttributes.addFlashAttribute("message", "Stage mis a jour.");
             return "redirect:/stages/" + id;
         } catch (BusinessException ex) {
@@ -255,9 +259,16 @@ public class StageMvcController {
 
     /* -------------------------- helpers ------------------------- */
 
+    private void affecterEncadrantSiDemande(Long etudiantId, Long encadrantId) {
+        if (etudiantId != null && encadrantId != null) {
+            etudiantService.affecterEncadrant(etudiantId, encadrantId);
+        }
+    }
+
     private void preparerFormulaire(Model model) {
         model.addAttribute("entreprises", entrepriseService.findAll());
         model.addAttribute("etudiants", etudiantService.findAll());
+        model.addAttribute("enseignants", enseignantService.findAll());
         model.addAttribute("statuts", StatutStage.values());
     }
 

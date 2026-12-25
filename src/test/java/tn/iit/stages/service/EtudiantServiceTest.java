@@ -34,6 +34,9 @@ class EtudiantServiceTest {
     @Mock
     private StageRepository stageRepository;
 
+    @Mock
+    private tn.iit.stages.repository.UtilisateurRepository utilisateurRepository;
+
     @InjectMocks
     private EtudiantServiceImpl etudiantService;
 

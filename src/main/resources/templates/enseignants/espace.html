@@ -1,6 +1,7 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="fr">
 <head>
@@ -20,7 +21,8 @@
             </div>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" th:href="@{/enseignant}">Changer d'enseignant</a>
+            <a sec:authorize="hasRole('ADMIN')" class="btn btn-outline-secondary"
+               th:href="@{/enseignants}">Liste des enseignants</a>
             <a class="btn btn-outline-secondary" th:href="@{/}">Accueil</a>
         </div>
     </div>
@@ -157,3 +159,4 @@
 </div>
 </body>
 </html>
+

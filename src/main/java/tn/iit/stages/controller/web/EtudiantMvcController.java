@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import tn.iit.stages.config.CurrentUserService;
 import tn.iit.stages.exception.BusinessException;
 import tn.iit.stages.model.DeclarationAvancement;
 import tn.iit.stages.model.Etudiant;
@@ -30,15 +31,18 @@ public class EtudiantMvcController {
     private final EnseignantService enseignantService;
     private final DeclarationAvancementService declarationService;
     private final LivrableService livrableService;
+    private final CurrentUserService currentUserService;
 
     public EtudiantMvcController(EtudiantService etudiantService,
                                  EnseignantService enseignantService,
                                  DeclarationAvancementService declarationService,
-                                 LivrableService livrableService) {
+                                 LivrableService livrableService,
+                                 CurrentUserService currentUserService) {
         this.etudiantService = etudiantService;
         this.enseignantService = enseignantService;
         this.declarationService = declarationService;
         this.livrableService = livrableService;
+        this.currentUserService = currentUserService;
     }
 
     @InitBinder
@@ -84,6 +88,7 @@ public class EtudiantMvcController {
     /** Espace etudiant : informations du stage, avancement, livrables, observations. */
     @GetMapping("/{id}")
     public String consulter(@PathVariable Long id, Model model) {
+        currentUserService.verifierAccesEtudiant(id);
         model.addAttribute("etudiant", etudiantService.getById(id));
         model.addAttribute("declaration", new DeclarationAvancement());
         model.addAttribute("livrable", new Livrable());
@@ -138,6 +143,7 @@ public class EtudiantMvcController {
                                      @Valid @ModelAttribute("declaration") DeclarationAvancement declaration,
                                      BindingResult result,
                                      RedirectAttributes redirectAttributes) {
+        currentUserService.verifierAccesEtudiant(id);
         Etudiant etudiant = etudiantService.getById(id);
         if (etudiant.getStage() == null) {
             redirectAttributes.addFlashAttribute("error",
@@ -159,6 +165,7 @@ public class EtudiantMvcController {
                                   @Valid @ModelAttribute("livrable") Livrable livrable,
                                   BindingResult result,
                                   RedirectAttributes redirectAttributes) {
+        currentUserService.verifierAccesEtudiant(id);
         Etudiant etudiant = etudiantService.getById(id);
         if (etudiant.getStage() == null) {
             redirectAttributes.addFlashAttribute("error",

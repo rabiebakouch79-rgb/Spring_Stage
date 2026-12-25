@@ -20,5 +20,6 @@ public record StageDto(
         @NotNull(message = "L'entreprise est obligatoire") Long entrepriseId,
         String entrepriseNom,
         Long etudiantId,
-        String etudiantNomComplet) {
+        String etudiantNomComplet,
+        Long encadrantId) {
 }

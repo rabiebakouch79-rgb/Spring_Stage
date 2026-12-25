@@ -3,6 +3,7 @@ package tn.iit.stages.config;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import tn.iit.stages.model.DeclarationAvancement;
 import tn.iit.stages.model.EtapeProgression;
 import tn.iit.stages.model.Etudiant;
@@ -11,14 +12,17 @@ import tn.iit.stages.model.Entreprise;
 import tn.iit.stages.model.Livrable;
 import tn.iit.stages.model.Observation;
 import tn.iit.stages.model.Reunion;
+import tn.iit.stages.model.Role;
 import tn.iit.stages.model.StatutEtape;
 import tn.iit.stages.model.StatutStage;
 import tn.iit.stages.model.Stage;
 import tn.iit.stages.model.TypeObservation;
+import tn.iit.stages.model.Utilisateur;
 import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EntrepriseRepository;
 import tn.iit.stages.repository.EtudiantRepository;
 import tn.iit.stages.repository.StageRepository;
+import tn.iit.stages.repository.UtilisateurRepository;
 
 import java.time.LocalDate;
 
@@ -32,9 +36,13 @@ public class DataInitializer {
     CommandLineRunner chargerDonneesDemo(EtudiantRepository etudiantRepository,
                                          EnseignantRepository enseignantRepository,
                                          EntrepriseRepository entrepriseRepository,
-                                         StageRepository stageRepository) {
+                                         StageRepository stageRepository,
+                                         UtilisateurRepository utilisateurRepository,
+                                         PasswordEncoder passwordEncoder) {
         return args -> {
             if (stageRepository.count() > 0) {
+                creerComptesDemo(utilisateurRepository, passwordEncoder,
+                        etudiantRepository, enseignantRepository);
                 return;
             }
 
@@ -205,6 +213,33 @@ public class DataInitializer {
                     "Tous les travaux et livrables ont ete finalises."));
 
             stageRepository.save(dataPlatform);
+
+            creerComptesDemo(utilisateurRepository, passwordEncoder,
+                    etudiantRepository, enseignantRepository);
         };
+    }
+
+    /**
+     * Comptes de demonstration (mots de passe encodes en BCrypt). Crees une
+     * seule fois, si la table des utilisateurs est vide.
+     */
+    private void creerComptesDemo(UtilisateurRepository utilisateurRepository,
+                                  PasswordEncoder passwordEncoder,
+                                  EtudiantRepository etudiantRepository,
+                                  EnseignantRepository enseignantRepository) {
+        if (utilisateurRepository.count() > 0) {
+            return;
+        }
+        utilisateurRepository.save(new Utilisateur(
+                "admin@iit.tn", passwordEncoder.encode("Admin@2026"),
+                Role.ADMIN, null, null));
+        enseignantRepository.findByEmail("mohamed.zayani@iit.tn").ifPresent(enseignant ->
+                utilisateurRepository.save(new Utilisateur(
+                        "mohamed.zayani@iit.tn", passwordEncoder.encode("Enseignant@2026"),
+                        Role.ENSEIGNANT, null, enseignant)));
+        etudiantRepository.findByEmail("ahmed.bensalah@iit.tn").ifPresent(etudiant ->
+                utilisateurRepository.save(new Utilisateur(
+                        "ahmed.bensalah@iit.tn", passwordEncoder.encode("Etudiant@2026"),
+                        Role.ETUDIANT, etudiant, null)));
     }
 }

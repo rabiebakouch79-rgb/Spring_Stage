@@ -66,6 +66,22 @@
                             </option>
                         </select>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="encadrantId">Enseignant encadrant</label>
+                        <select class="form-select" id="encadrantId" name="encadrantId">
+                            <option value="">-- Aucun --</option>
+                            <option th:each="ens : ${enseignants}"
+                                    th:value="${ens.id}"
+                                    th:text="${ens.nomComplet}"
+                                    th:selected="${stage.etudiant != null
+                                        and stage.etudiant.encadrant != null
+                                        and stage.etudiant.encadrant.id == ens.id}">
+                            </option>
+                        </select>
+                        <div class="form-text">
+                            L'enseignant choisi est enregistre sur la fiche de l'etudiant.
+                        </div>
+                    </div>
                     <div class="col-md-4">
                         <label class="form-label" for="statut">Statut</label>
                         <select class="form-select" id="statut" th:field="*{statut}">

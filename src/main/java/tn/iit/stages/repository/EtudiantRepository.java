@@ -14,6 +14,8 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
 
     Optional<Etudiant> findByEmail(String email);
 
+    boolean existsByNumeroEtudiant(String numeroEtudiant);
+
     /**
      * Recherche multi-criteres derivee du nom de la methode
      * (nom, prenom ou numero etudiant).
