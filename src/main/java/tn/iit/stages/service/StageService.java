@@ -1,6 +1,5 @@
 package tn.iit.stages.service;
 
-import tn.iit.stages.dto.StatistiquesDto;
 import tn.iit.stages.model.Stage;
 import tn.iit.stages.model.StatutStage;
 
@@ -26,7 +25,4 @@ public interface StageService {
     Stage update(Long id, Stage stage, Long entrepriseId, Long etudiantId);
 
     void delete(Long id);
-
-    /** Indicateurs agreges pour le tableau de bord et l'API. */
-    StatistiquesDto statistiques();
 }

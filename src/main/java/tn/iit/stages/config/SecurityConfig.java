@@ -33,6 +33,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/login", "/register", "/error",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        // Indicateurs par role : accessibles au role concerne ; le
+                        // controleur verifie en plus le perimetre (aucune fuite).
+                        .requestMatchers("/api/statistiques/enseignant")
+                        .hasAnyRole("ADMIN", "ENSEIGNANT")
+                        .requestMatchers("/api/statistiques/etudiant")
+                        .hasAnyRole("ADMIN", "ETUDIANT")
                         .requestMatchers("/api/**", "/admin/**", "/csr/**").hasRole("ADMIN")
                         .requestMatchers("/etudiants", "/etudiants/new",
                                 "/etudiants/*/edit", "/etudiants/*/delete").hasRole("ADMIN")

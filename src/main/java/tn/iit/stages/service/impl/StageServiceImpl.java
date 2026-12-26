@@ -2,25 +2,18 @@ package tn.iit.stages.service.impl;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.iit.stages.dto.StatistiquesDto;
 import tn.iit.stages.exception.BusinessException;
 import tn.iit.stages.exception.ResourceNotFoundException;
 import tn.iit.stages.model.Etudiant;
-import tn.iit.stages.model.StatutEtape;
 import tn.iit.stages.model.StatutStage;
 import tn.iit.stages.model.Stage;
-import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EntrepriseRepository;
-import tn.iit.stages.repository.EtapeProgressionRepository;
 import tn.iit.stages.repository.EtudiantRepository;
 import tn.iit.stages.repository.StageRepository;
 import tn.iit.stages.service.StageService;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -30,19 +23,13 @@ public class StageServiceImpl implements StageService {
     private final StageRepository stageRepository;
     private final EntrepriseRepository entrepriseRepository;
     private final EtudiantRepository etudiantRepository;
-    private final EnseignantRepository enseignantRepository;
-    private final EtapeProgressionRepository etapeRepository;
 
     public StageServiceImpl(StageRepository stageRepository,
                             EntrepriseRepository entrepriseRepository,
-                            EtudiantRepository etudiantRepository,
-                            EnseignantRepository enseignantRepository,
-                            EtapeProgressionRepository etapeRepository) {
+                            EtudiantRepository etudiantRepository) {
         this.stageRepository = stageRepository;
         this.entrepriseRepository = entrepriseRepository;
         this.etudiantRepository = etudiantRepository;
-        this.enseignantRepository = enseignantRepository;
-        this.etapeRepository = etapeRepository;
     }
 
     @Override
@@ -117,32 +104,6 @@ public class StageServiceImpl implements StageService {
             stage.getEtudiant().setStage(null);
         }
         stageRepository.delete(stage);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public StatistiquesDto statistiques() {
-        Map<String, Long> parStatut = new LinkedHashMap<>();
-        for (StatutStage statut : StatutStage.values()) {
-            parStatut.put(statut.getLabel(), stageRepository.countByStatut(statut));
-        }
-
-        List<StatistiquesDto.StageParEntreprise> parEntreprise = new ArrayList<>();
-        for (Object[] ligne : stageRepository.countStagesParEntreprise()) {
-            parEntreprise.add(new StatistiquesDto.StageParEntreprise(
-                    (String) ligne[0], ((Number) ligne[1]).longValue()));
-        }
-
-        return new StatistiquesDto(
-                etudiantRepository.count(),
-                enseignantRepository.count(),
-                entrepriseRepository.count(),
-                stageRepository.count(),
-                etudiantRepository.countByEncadrantIsNull(),
-                etapeRepository.count(),
-                etapeRepository.countByStatut(StatutEtape.VALIDEE),
-                parStatut,
-                parEntreprise);
     }
 
     /* ----------------------- helpers prives ----------------------- */
