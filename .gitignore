@@ -30,3 +30,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local environment / secrets ###
+.env
+
+### Browser test artifacts ###
+.playwright-mcp/
+/*.png
+

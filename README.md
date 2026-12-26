@@ -1,4 +1,4 @@
-# Gestion des stages et du suivi des etudiants
+﻿# Gestion des stages et du suivi des etudiants
 
 Mini-projet du module **Architectures logicielles evoluees : Framework Spring**
 (IIT - A.U. 2026/2027).
@@ -15,12 +15,52 @@ etapes de progression, livrables, declarations d'avancement).
   MySQL 8.4 sous Docker
 - Deploiement : Docker + Docker Compose
 
-> Etat du projet : code complet, executable et teste (55 tests automatises),
-> authentification par session avec separation des espaces par role.
-> Validations du 2026-11-22 et du 2026-12-25 consignees en
+> Etat du projet : code complet, executable et teste (**64 tests automatises**),
+> authentification par session avec separation des espaces par role, tableaux de
+> bord analytics par role (ADMIN / ENSEIGNANT / ETUDIANT).
+> Validations du 2026-11-22, du 2026-12-25 et du 2026-12-26 consignees en
 > [section 13](#13-journal-de-validation).
-> Restent a produire : rapport UML (15-20 pages), video de demonstration et depot
-> GitHub avec branches et Pull Requests.
+> Restent a produire : rapport UML final (les sources sont dans `docs/`), video de
+> demonstration et pull requests de l'equipe.
+
+## Audit et refonte du 2026-12-26
+
+Une passe d'audit complete a ete menee (voir `docs/`). Points cles :
+
+- **Correctif bloquant** : le driver MySQL Connector/J 9.x echouait sur ce serveur
+  MariaDB (`information_schema.KEYWORDS` sans colonne `RESERVED`, erreur
+  `Unable to determine Dialect`). Les profils local/test utilisent desormais le
+  driver **MariaDB Connector/J** avec `jdbc:mariadb://` et un dialecte explicite ;
+  le profil Docker conserve le driver MySQL. Build et tests restaures.
+- **Securite** : correction d'un controle d'acces horizontal (IDOR) sur la
+  suppression de reunion et la validation d'etape (verification d'appartenance au
+  stage) + test de non-regression.
+- **Analytics** : nouveau service `StatistiquesService` (calcule en base) exposant
+  KPI et series par role, avec endpoints `GET /api/statistiques/admin`,
+  `/api/statistiques/enseignant`, `/api/statistiques/etudiant` (perimetre verifie
+  cote serveur).
+- **Identification du role** : badge de role visible dans la barre superieure
+  (Administrateur / Enseignant / Etudiant) et pilule de role coloree dans la barre
+  laterale ; l'espace **administrateur** utilise un theme **rouge** dedie pour le
+  distinguer des espaces enseignant et etudiant (bleu marine).
+- **Interfaces** : refonte du tableau de bord admin (KPI + graphiques Chart.js),
+  nouvelle page `/admin/analytics`, espace enseignant enrichi (`/enseignant/analytics`),
+  et veritable espace etudiant (`/etudiant/espace`, `/stage`, `/avancement`,
+  `/livrables`, `/reunions`, `/observations`, `/profil`) avec frise et historique
+  d'avancement reel.
+- **Tests** : `mvn clean test` -> **64 tests, 0 echec** ; validation navigateur des
+  parcours admin / enseignant / etudiant.
+
+Documentation produite :
+
+- [`docs/IMPLEMENTATION_AUDIT.md`](docs/IMPLEMENTATION_AUDIT.md)
+- [`docs/PAGE_VALIDATION_MATRIX.md`](docs/PAGE_VALIDATION_MATRIX.md)
+- [`docs/BUG_REPORT.md`](docs/BUG_REPORT.md)
+- [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
+> Limites assumees : Docker non execute sur ce poste (CLI absente), filtres
+> analytiques avances (annee/departement) non implementes, PDF et video non produits.
 
 ## 0. Demarrage rapide
 
@@ -154,7 +194,7 @@ ont ete remplaces par des espaces personnels (`/enseignant/espace`,
 | Templates | Thymeleaf + Layout Dialect | 3.1.x (gere) | Rendu HTML cote serveur |
 | Persistance | Spring Data JPA + Hibernate | gere par le BOM | Mapping objet-relationnel, repositories |
 | Base de donnees | MySQL / MariaDB (XAMPP), MySQL 8.4 (Docker) | 10.4.x (XAMPP) / 8.4 | Persistance des donnees |
-| Driver JDBC | MySQL Connector/J | 9.4.0 (gere) | Connexion JDBC (compatible MariaDB de XAMPP) |
+| Driver JDBC | MariaDB Connector/J (local/test) + MySQL Connector/J (Docker) | gere par le BOM | Connexion JDBC MariaDB (XAMPP) et MySQL 8.4 (Docker) |
 | Validation | Jakarta Bean Validation + Hibernate Validator | gere par le BOM | Contraintes sur entites et DTO |
 | JSON | Jackson | gere par le BOM | Serialisation/deserialisation REST |
 | Serveur web | Apache Tomcat embarque | 10.1.x (gere) | Conteneur de servlets integre |
@@ -746,13 +786,21 @@ Apres une modification du code, relancer `docker compose up --build`.
 | `/login` | Formulaire de connexion (email + mot de passe) |
 | `/register` | Inscription publique (etudiant ou enseignant) |
 | `/admin` | Espace administrateur : tableau de bord et statistiques |
+| `/admin/analytics` | Analytique administrateur : KPI, graphiques, tableaux de synthese |
 | `/etudiants` | Admin : liste / recherche / CRUD des etudiants |
 | `/etudiants/{id}` | Espace etudiant (ou admin) : stage, avancement, livrables, observations |
 | `/enseignants` | Admin : liste / CRUD des enseignants |
 | `/enseignants/{id}` | Admin : detail d'un enseignant et de ses etudiants |
 | `/enseignant/espace` | Espace personnel de l'enseignant connecte |
+| `/enseignant/analytics` | Analyse de supervision (etudiants affectes uniquement) |
 | `/enseignant/{id}` | Admin : espace d'un enseignant donne |
-| `/etudiant/espace` | Redirige l'etudiant connecte vers sa fiche |
+| `/etudiant/espace` | Tableau de bord de l'etudiant connecte (frise, historique) |
+| `/etudiant/stage` | Informations de stage de l'etudiant connecte |
+| `/etudiant/avancement` | Declarations d'avancement et historique |
+| `/etudiant/livrables` | Livrables de l'etudiant |
+| `/etudiant/reunions` | Reunions de suivi |
+| `/etudiant/observations` | Observations de l'encadrant |
+| `/etudiant/profil` | Profil de l'etudiant |
 | `/entreprises` | Admin : liste / CRUD des entreprises |
 | `/stages` | Admin : liste filtrable des stages |
 | `/stages/{id}` | Suivi detaille : reunions, observations, etapes, livrables |
@@ -820,7 +868,10 @@ de nouveaux comptes etudiants ou enseignants.
 | DELETE | `/api/livrables/{id}` | Supprimer |
 | GET/POST | `/api/avancements?stageId=` | Lister / declarer un avancement |
 | DELETE | `/api/avancements/{id}` | Supprimer |
-| GET | `/api/statistiques` | Indicateurs agreges |
+| GET | `/api/statistiques` | Indicateurs agreges (ADMIN) |
+| GET | `/api/statistiques/admin` | Alias des indicateurs globaux (ADMIN) |
+| GET | `/api/statistiques/enseignant` | Perimetre de l'enseignant connecte (ou `?enseignantId=` pour un ADMIN) |
+| GET | `/api/statistiques/etudiant` | Perimetre de l'etudiant connecte (ou `?etudiantId=` pour un ADMIN) |
 
 ### 7.2 Exemples (PowerShell)
 
@@ -918,7 +969,7 @@ Rapports : `target/surefire-reports/`.
 | `SpaceControllerTest` | Integration MVC | Pages publiques, espace personnel enseignant/etudiant, 403 croises |
 | `AuthSecurityTest` | Integration securite | Connexion admin, echec de connexion, inscription et doublon d'email |
 
-Resultat attendu : **55 tests, 0 echec**.
+Resultat attendu : **64 tests, 0 echec** (detail : `docs/TEST_REPORT.md`).
 
 > `clean package` execute les tests : MySQL doit etre demarre. Pour construire
 > le jar sans base, utiliser `-DskipTests`.
@@ -947,7 +998,7 @@ Resultat attendu : **55 tests, 0 echec**.
 | REST + CSR (DTO, appels HTTP) | `controller/rest` + `dto` + `static/csr/index.html` |
 | Couches et paquetages coherents | `model`, `repository`, `service`, `dto`, `controller`, `exception`, `config` |
 | Docker + Docker Compose | `Dockerfile` multi-stage + `docker-compose.yml` |
-| Tests de persistance et de service | 55 tests JUnit/Mockito/MockMvc/DataJpa/Security sur MySQL |
+| Tests de persistance et de service | 64 tests JUnit/Mockito/MockMvc/DataJpa/Security sur MySQL |
 | Unicite des emails | Verifiee entre etudiants, enseignants et comptes (creation, modification, casse differente) |
 | GitHub, branches, Pull Requests | Workflow propose (section 11) - depot a initialiser |
 | Rapport UML + video | Etape suivante |
@@ -1197,3 +1248,4 @@ que les stages de ses propres etudiants (403 sinon).
 les conteneurs applicatif et MySQL 8.4 demarrent, l'application est accessible
 sur <http://localhost:8080> et la base `stages` est creee par le profil `docker`.
 La procedure de la section 6.4 est donc validee.
+
