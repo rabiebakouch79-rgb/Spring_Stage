@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Mes observations</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <div class="page-kicker">Espace etudiant</div>
+            <h1 class="page-title">Observations de l'encadrant</h1>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/etudiant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Retours et recommandations</span>
+            <span class="badge text-bg-secondary" th:text="${stats.observations()}">0</span>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item" th:each="o : ${stats.observationsListe()}">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge badge-soft" th:text="${o.type()}">Type</span>
+                    <small class="text-muted" th:text="${o.date()}">date</small>
+                </div>
+                <p class="mb-0 mt-1" th:text="${o.contenu()}">Contenu</p>
+                <small class="text-muted" th:if="${o.auteur() != null}" th:text="|Par ${o.auteur()}|">Par</small>
+            </li>
+            <li class="list-group-item text-muted" th:if="${#lists.isEmpty(stats.observationsListe())}">
+                Aucune observation pour le moment.
+            </li>
+        </ul>
+    </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Analytique - Administration</title>
+</head>
+<body>
+<div layout:fragment="content" data-dashboard="admin">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Espace administrateur</div>
+            <h1 class="page-title">Analytique</h1>
+            <p class="page-subtitle">Indicateurs et series calcules depuis la base de donnees :
+                statuts, avancement, entreprises, charge de supervision et evolution declaree.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/admin}">Retour au tableau de bord</a>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-4">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Repartition par statut</span></div>
+                <div class="card-body">
+                    <div class="chart-holder">
+                        <canvas id="chartStatut" role="img" aria-label="Repartition des stages par statut"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartStatut">Aucun stage.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Avancement par tranche</span></div>
+                <div class="card-body">
+                    <div class="chart-holder">
+                        <canvas id="chartAvancement" role="img" aria-label="Tranches d'avancement"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartAvancement">Aucun stage.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Stages par entreprise</span></div>
+                <div class="card-body">
+                    <div class="chart-holder is-tall">
+                        <canvas id="chartEntreprise" role="img" aria-label="Stages par entreprise"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartEntreprise">Aucune entreprise.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Charge des enseignants</span></div>
+                <div class="card-body">
+                    <div class="chart-holder is-tall">
+                        <canvas id="chartCharge" role="img" aria-label="Etudiants par enseignant"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartCharge">Aucun encadrant.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-card mb-3">
+        <div class="card-header"><span class="fw-semibold">Evolution de l'avancement declare</span>
+            <span class="badge badge-soft">declarations reelles</span></div>
+        <div class="card-body">
+            <div class="chart-holder is-tall">
+                <canvas id="chartProgression" role="img" aria-label="Evolution dans le temps"></canvas>
+                <div class="chart-empty d-none" data-empty-for="chartProgression">
+                    Aucune declaration d'avancement : serie historique indisponible.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== Tableaux de synthese (donnees reelles) ====== -->
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Stages par statut</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>Statut</th><th class="text-end">Nombre</th></tr></thead>
+                        <tbody>
+                        <tr th:each="ligne : ${stats.stagesParStatut()}">
+                            <td th:text="${ligne.key}">Statut</td>
+                            <td class="text-end" th:text="${ligne.value}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white d-flex flex-wrap gap-1">
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/stages(statut='EN_ATTENTE')}">En attente</a>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/stages(statut='EN_COURS')}">En cours</a>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/stages(statut='VALIDE')}">Valides</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Stages par entreprise</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>Entreprise</th><th class="text-end">Stages</th></tr></thead>
+                        <tbody>
+                        <tr th:each="ligne : ${stats.stagesParEntreprise()}">
+                            <td th:text="${ligne.entreprise()}">Entreprise</td>
+                            <td class="text-end" th:text="${ligne.nombre()}">0</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(stats.stagesParEntreprise())}">
+                            <td colspan="2" class="text-center text-muted py-3">Aucune donnee.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Charge de supervision</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>Enseignant</th><th class="text-end">Etudiants</th></tr></thead>
+                        <tbody>
+                        <tr th:each="ligne : ${stats.chargeEnseignants()}">
+                            <td th:text="${ligne.enseignant()}">Enseignant</td>
+                            <td class="text-end" th:text="${ligne.nombreEtudiants()}">0</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(stats.chargeEnseignants())}">
+                            <td colspan="2" class="text-center text-muted py-3">Aucune affectation.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Etudiants requerant une attention</span>
+            <span class="badge text-bg-warning" th:text="${#lists.size(stats.etudiantsEnAttention())}">0</span>
+        </div>
+        <ul class="attention-list" th:if="${not #lists.isEmpty(stats.etudiantsEnAttention())}">
+            <li th:each="a : ${stats.etudiantsEnAttention()}">
+                <div>
+                    <a class="attention-name" th:href="@{/etudiants/{id}(id=${a.id()})}" th:text="${a.nom()}">Etudiant</a>
+                    <div class="attention-reason" th:text="${a.raison()}">Raison</div>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/etudiants/{id}/edit(id=${a.id()})}">Gerer</a>
+            </li>
+        </ul>
+        <div class="empty-state" th:if="${#lists.isEmpty(stats.etudiantsEnAttention())}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
+            <div>Aucun etudiant en difficulte detecte.</div>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-3 mb-0">
+        Les filtres avances (annee academique, departement, plage d'avancement) restent a
+        implementer ; les tableaux ci-dessus couvrent les axes disponibles dans le modele actuel.
+    </p>
+
+</div>
+</body>
+</html>

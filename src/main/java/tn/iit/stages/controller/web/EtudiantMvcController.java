@@ -142,21 +142,23 @@ public class EtudiantMvcController {
     public String declarerAvancement(@PathVariable Long id,
                                      @Valid @ModelAttribute("declaration") DeclarationAvancement declaration,
                                      BindingResult result,
+                                     @RequestParam(required = false) String retour,
                                      RedirectAttributes redirectAttributes) {
         currentUserService.verifierAccesEtudiant(id);
+        String cible = cible(retour, id);
         Etudiant etudiant = etudiantService.getById(id);
         if (etudiant.getStage() == null) {
             redirectAttributes.addFlashAttribute("error",
                     "Aucun stage n'est associe a cet etudiant.");
-            return "redirect:/etudiants/" + id;
+            return "redirect:" + cible;
         }
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
-            return "redirect:/etudiants/" + id;
+            return "redirect:" + cible;
         }
         declarationService.add(etudiant.getStage().getId(), declaration);
         redirectAttributes.addFlashAttribute("message", "Avancement declare avec succes.");
-        return "redirect:/etudiants/" + id;
+        return "redirect:" + cible;
     }
 
     /** "Deposer les informations ou liens vers ses livrables". */
@@ -164,21 +166,35 @@ public class EtudiantMvcController {
     public String deposerLivrable(@PathVariable Long id,
                                   @Valid @ModelAttribute("livrable") Livrable livrable,
                                   BindingResult result,
+                                  @RequestParam(required = false) String retour,
                                   RedirectAttributes redirectAttributes) {
         currentUserService.verifierAccesEtudiant(id);
+        String cible = cible(retour, id);
         Etudiant etudiant = etudiantService.getById(id);
         if (etudiant.getStage() == null) {
             redirectAttributes.addFlashAttribute("error",
                     "Aucun stage n'est associe a cet etudiant.");
-            return "redirect:/etudiants/" + id;
+            return "redirect:" + cible;
         }
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
-            return "redirect:/etudiants/" + id;
+            return "redirect:" + cible;
         }
         livrableService.add(etudiant.getStage().getId(), livrable);
         redirectAttributes.addFlashAttribute("message", "Livrable depose avec succes.");
-        return "redirect:/etudiants/" + id;
+        return "redirect:" + cible;
+    }
+
+    /**
+     * Cible de redirection sure : uniquement une route interne de l'espace
+     * etudiant, sinon la fiche de l'etudiant (protection contre l'open redirect).
+     */
+    private String cible(String retour, Long id) {
+        if (retour != null && (retour.startsWith("/etudiant/") || retour.equals("/etudiant")
+                || retour.startsWith("/etudiants/"))) {
+            return retour;
+        }
+        return "/etudiants/" + id;
     }
 
     private void preparerFormulaire(Model model) {

@@ -8,22 +8,24 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import tn.iit.stages.config.CurrentUserService;
-import tn.iit.stages.model.Enseignant;
+import tn.iit.stages.dto.StatistiquesEnseignantDto;
 import tn.iit.stages.model.EtapeProgression;
 import tn.iit.stages.model.Etudiant;
 import tn.iit.stages.model.StatutEtape;
-import tn.iit.stages.model.StatutStage;
 import tn.iit.stages.model.Stage;
 import tn.iit.stages.service.EnseignantService;
 import tn.iit.stages.service.EtudiantService;
+import tn.iit.stages.service.StatistiquesService;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Espace "enseignant encadrant" : tableau de bord des etudiants affectes et
- * des actions de suivi. L'enseignant connecte voit uniquement son espace ;
- * l'administrateur peut consulter n'importe quel enseignant.
+ * Espace "enseignant encadrant" : tableau de bord des etudiants affectes,
+ * analyse de supervision et actions de suivi. L'enseignant connecte voit
+ * uniquement son espace ; l'administrateur peut consulter n'importe quel
+ * enseignant. Toutes les statistiques sont calculees sur le seul perimetre de
+ * l'enseignant concerne.
  */
 @Controller
 @RequestMapping("/enseignant")
@@ -31,13 +33,16 @@ public class EnseignantSpaceController {
 
     private final EnseignantService enseignantService;
     private final EtudiantService etudiantService;
+    private final StatistiquesService statistiquesService;
     private final CurrentUserService currentUserService;
 
     public EnseignantSpaceController(EnseignantService enseignantService,
                                      EtudiantService etudiantService,
+                                     StatistiquesService statistiquesService,
                                      CurrentUserService currentUserService) {
         this.enseignantService = enseignantService;
         this.etudiantService = etudiantService;
+        this.statistiquesService = statistiquesService;
         this.currentUserService = currentUserService;
     }
 
@@ -48,48 +53,57 @@ public class EnseignantSpaceController {
             throw new AccessDeniedException(
                     "Aucune fiche enseignant n'est associee a ce compte.");
         }
-        return construireEspace(id, model);
+        return construireEspace(id, model, "enseignants/espace");
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public String espace(@PathVariable Long id, Model model) {
-        return construireEspace(id, model);
+        return construireEspace(id, model, "enseignants/espace");
     }
 
-    private String construireEspace(Long id, Model model) {
-        Enseignant enseignant = enseignantService.getById(id);
+    /** Analyse de supervision (perimetre de l'enseignant connecte). */
+    @GetMapping("/analytics")
+    public String analytics(Model model) {
+        Long id = currentUserService.enseignantId();
+        if (id == null) {
+            throw new AccessDeniedException(
+                    "Aucune fiche enseignant n'est associee a ce compte.");
+        }
+        return construireEspace(id, model, "enseignants/analytics");
+    }
+
+    private String construireEspace(Long id, Model model, String vue) {
+        StatistiquesEnseignantDto stats = statistiquesService.enseignant(id);
         List<Etudiant> etudiants = etudiantService.findByEncadrant(id);
+        List<EtapeProgression> etapesAValider = etapesAValider(etudiants);
 
-        int sansStage = 0;
-        int stagesEnCours = 0;
-        int reunions = 0;
-        List<EtapeProgression> etapesAValider = new ArrayList<>();
+        model.addAttribute("enseignant", enseignantService.getById(id));
+        model.addAttribute("stats", stats);
+        model.addAttribute("etudiants", etudiants);
+        model.addAttribute("etapesAValider", etapesAValider);
 
+        // Attributs historiques conserves pour la compatibilite des vues.
+        model.addAttribute("nbEtudiants", stats.totalEtudiants());
+        model.addAttribute("nbSansStage", stats.etudiantsSansStage());
+        model.addAttribute("nbStagesEnCours", stats.stagesEnCours());
+        model.addAttribute("nbReunions", stats.reunionsTotal());
+        return vue;
+    }
+
+    private List<EtapeProgression> etapesAValider(List<Etudiant> etudiants) {
+        List<EtapeProgression> etapes = new ArrayList<>();
         for (Etudiant etudiant : etudiants) {
             Stage stage = etudiant.getStage();
             if (stage == null) {
-                sansStage++;
                 continue;
             }
-            if (stage.getStatut() == StatutStage.EN_COURS) {
-                stagesEnCours++;
-            }
-            reunions += stage.getReunions().size();
             for (EtapeProgression etape : stage.getEtapes()) {
                 if (etape.getStatut() != StatutEtape.VALIDEE) {
-                    etapesAValider.add(etape);
+                    etapes.add(etape);
                 }
             }
         }
-
-        model.addAttribute("enseignant", enseignant);
-        model.addAttribute("etudiants", etudiants);
-        model.addAttribute("etapesAValider", etapesAValider);
-        model.addAttribute("nbEtudiants", etudiants.size());
-        model.addAttribute("nbSansStage", sansStage);
-        model.addAttribute("nbStagesEnCours", stagesEnCours);
-        model.addAttribute("nbReunions", reunions);
-        return "enseignants/espace";
+        return etapes;
     }
 }

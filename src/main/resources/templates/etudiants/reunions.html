@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Mes reunions</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <div class="page-kicker">Espace etudiant</div>
+            <h1 class="page-title">Reunions de suivi</h1>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/etudiant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Historique des reunions</span>
+            <span class="badge text-bg-secondary" th:text="${stats.reunions()}">0</span>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item" th:each="r : ${stats.reunionsListe()}">
+                <div class="d-flex justify-content-between">
+                    <strong th:text="${r.objet()}">Objet</strong>
+                    <small class="text-muted" th:text="${r.date()}">date</small>
+                </div>
+                <p class="mb-0 small text-muted" th:text="${r.compteRendu()} ?: 'Aucun compte rendu.'">CR</p>
+            </li>
+            <li class="list-group-item text-muted" th:if="${#lists.isEmpty(stats.reunionsListe())}">
+                Aucune reunion planifiee pour le moment.
+            </li>
+        </ul>
+    </div>
+
+</div>
+</body>
+</html>

@@ -1,99 +1,209 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="fr">
 <head>
-    <title>Tableau de bord</title>
+    <title>Tableau de bord - Administration</title>
 </head>
 <body>
-<div layout:fragment="content">
+<div layout:fragment="content" data-dashboard="admin">
+
     <div class="page-header reveal-block">
         <div>
             <div class="page-kicker">Espace administrateur</div>
             <h1 class="page-title">Tableau de bord</h1>
+            <p class="page-subtitle">Vue d'ensemble des etudiants, enseignants, entreprises et
+                stages, calculee en temps reel depuis la base de donnees.</p>
         </div>
-        <a class="btn btn-primary" th:href="@{/stages/new}">Nouveau stage</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" th:href="@{/admin/analytics}">Analytique</a>
+            <a class="btn btn-primary" th:href="@{/stages/new}">Nouveau stage</a>
+        </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="card shadow-sm h-100 stat-card">
+    <!-- ============ KPIs ============ -->
+    <div class="kpi-grid reveal-block">
+        <div class="kpi-card">
+            <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.totalEtudiants()}">0</div>
+                <div class="kpi-label">Etudiants</div>
+                <div class="kpi-hint"><span th:text="${stats.etudiantsSansEncadrant()}">0</span> sans encadrant</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-info"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.totalEnseignants()}">0</div>
+                <div class="kpi-label">Enseignants</div>
+                <div class="kpi-hint">encadrants pedagogiques</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16"/><path d="M17 9h2a2 2 0 0 1 2 2v10"/><path d="M2 21h20"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.totalEntreprises()}">0</div>
+                <div class="kpi-label">Entreprises</div>
+                <div class="kpi-hint">partenaires d'accueil</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-info"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.totalStages()}">0</div>
+                <div class="kpi-label">Stages</div>
+                <div class="kpi-hint"><span th:text="${stats.stagesEnAttente()}">0</span> en attente</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-success"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.stagesEnCours()}">0</div>
+                <div class="kpi-label">Stages en cours</div>
+                <div class="kpi-hint"><span th:text="${stats.stagesValides()}">0</span> valides</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-warning"><svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.etudiantsSansEncadrant()}">0</div>
+                <div class="kpi-label">Sans encadrant</div>
+                <div class="kpi-hint">a affecter</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-warning"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 2"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${stats.etudiantsSansStage()}">0</div>
+                <div class="kpi-label">Sans stage</div>
+                <div class="kpi-hint">a placer</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-success"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value"><span th:text="${stats.tauxValidationEtapes()}">0</span>%</div>
+                <div class="kpi-label">Validation etapes</div>
+                <div class="kpi-hint"><span th:text="${stats.etapesValidees()}">0</span> / <span th:text="${stats.totalEtapes()}">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ Charts : statut + avancement ============ -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-4">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Repartition par statut</span></div>
                 <div class="card-body">
-                    <div class="text-muted text-uppercase small">Etudiants</div>
-                    <div class="display-6" th:text="${stats.totalEtudiants()}">0</div>
-                    <div class="small text-muted">
-                        dont <span th:text="${stats.etudiantsSansEncadrant()}">0</span> sans encadrant
+                    <div class="chart-holder">
+                        <canvas id="chartStatut" role="img" aria-label="Repartition des stages par statut"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartStatut">Aucun stage enregistre.</div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
-            <div class="card shadow-sm h-100 stat-card">
+        <div class="col-lg-8">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Avancement des stages</span>
+                    <span class="badge badge-soft">% etapes validees</span></div>
                 <div class="card-body">
-                    <div class="text-muted text-uppercase small">Enseignants</div>
-                    <div class="display-6" th:text="${stats.totalEnseignants()}">0</div>
-                    <div class="small text-muted">encadrants pedagogiques</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="text-muted text-uppercase small">Entreprises</div>
-                    <div class="display-6" th:text="${stats.totalEntreprises()}">0</div>
-                    <div class="small text-muted">partenaires d'accueil</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="text-muted text-uppercase small">Stages</div>
-                    <div class="display-6" th:text="${stats.totalStages()}">0</div>
-                    <div class="small text-muted">
-                        <span th:text="${stats.etapesValidees()}">0</span> /
-                        <span th:text="${stats.totalEtapes()}">0</span> etapes validees
+                    <div class="chart-holder">
+                        <canvas id="chartAvancement" role="img" aria-label="Repartition des stages par tranche d'avancement"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartAvancement">Aucun stage a afficher.</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row g-3 mb-4">
+    <!-- ============ Charts : entreprises + charge enseignants ============ -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Stages par entreprise</span>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/entreprises}">Gerer</a></div>
+                <div class="card-body">
+                    <div class="chart-holder">
+                        <canvas id="chartEntreprise" role="img" aria-label="Nombre de stages par entreprise"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartEntreprise">Aucune entreprise.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Charge des enseignants</span>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/enseignants}">Gerer</a></div>
+                <div class="card-body">
+                    <div class="chart-holder">
+                        <canvas id="chartCharge" role="img" aria-label="Nombre d'etudiants par enseignant"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartCharge">Aucun encadrant affecte.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ Evolution dans le temps ============ -->
+    <div class="chart-card mb-3">
+        <div class="card-header"><span class="fw-semibold">Evolution de l'avancement declare</span>
+            <span class="badge badge-soft">declarations reelles</span></div>
+        <div class="card-body">
+            <div class="chart-holder is-tall">
+                <canvas id="chartProgression" role="img" aria-label="Evolution de l'avancement declare dans le temps"></canvas>
+                <div class="chart-empty d-none" data-empty-for="chartProgression">
+                    Aucune declaration d'avancement enregistree : la serie historique est vide.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ Attention + stages recents ============ -->
+    <div class="row g-3">
         <div class="col-lg-5">
             <div class="card shadow-sm h-100">
-                <div class="card-header bg-white fw-semibold">Repartition des stages par statut</div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <thead class="table-light">
-                        <tr><th>Statut</th><th class="text-end">Nombre</th></tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="ligne : ${stats.stagesParStatut()}">
-                            <td th:text="${ligne.key}">EN COURS</td>
-                            <td class="text-end" th:text="${ligne.value}">0</td>
-                        </tr>
-                        </tbody>
-                    </table>
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Etudiants a suivre</span>
+                    <span class="badge text-bg-warning" th:text="${#lists.size(stats.etudiantsEnAttention())}">0</span>
+                </div>
+                <ul class="attention-list" th:if="${not #lists.isEmpty(stats.etudiantsEnAttention())}">
+                    <li th:each="a : ${stats.etudiantsEnAttention()}">
+                        <div>
+                            <a class="attention-name" th:href="@{/etudiants/{id}(id=${a.id()})}"
+                               th:text="${a.nom()}">Etudiant</a>
+                            <div class="attention-reason" th:text="${a.raison()}">Raison</div>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/etudiants/{id}/edit(id=${a.id()})}">Gerer</a>
+                    </li>
+                </ul>
+                <div class="empty-state" th:if="${#lists.isEmpty(stats.etudiantsEnAttention())}">
+                    <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
+                    <div>Tous les etudiants sont correctement suivis.</div>
                 </div>
             </div>
         </div>
         <div class="col-lg-7">
             <div class="card shadow-sm h-100">
-                <div class="card-header bg-white fw-semibold">Stages par entreprise d'accueil</div>
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Stages recents</span>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/stages}">Tout voir</a>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-sm mb-0">
+                    <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                        <tr><th>Entreprise</th><th class="text-end">Nombre de stages</th></tr>
+                        <tr><th>Sujet</th><th>Entreprise</th><th>Etudiant</th><th>Statut</th></tr>
                         </thead>
                         <tbody>
-                        <tr th:each="ligne : ${stats.stagesParEntreprise()}">
-                            <td th:text="${ligne.entreprise()}">Entreprise</td>
-                            <td class="text-end" th:text="${ligne.nombre()}">0</td>
+                        <tr th:each="s : ${stages}">
+                            <td><a th:href="@{/stages/{id}(id=${s.id})}" th:text="${s.sujet}">Sujet</a></td>
+                            <td th:text="${s.entreprise.raisonSociale}">Entreprise</td>
+                            <td th:text="${s.etudiant != null ? s.etudiant.nomComplet : '-'}">Etudiant</td>
+                            <td><span class="badge" th:classappend="|statut-${s.statut.name()}|" th:text="${s.statut.label}">Statut</span></td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(stats.stagesParEntreprise())}">
-                            <td colspan="2" class="text-center text-muted py-3">Aucune donnee.</td>
+                        <tr th:if="${#lists.isEmpty(stages)}">
+                            <td colspan="4" class="text-center text-muted py-4">Aucun stage enregistre.</td>
                         </tr>
                         </tbody>
                     </table>
@@ -102,45 +212,7 @@
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <span class="fw-semibold">Stages recents</span>
-            <a class="btn btn-sm btn-outline-secondary" th:href="@{/stages}">Tout voir</a>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                <tr>
-                    <th>Sujet</th>
-                    <th>Entreprise</th>
-                    <th>Etudiant</th>
-                    <th>Periode</th>
-                    <th>Statut</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="s : ${stages}">
-                    <td><a th:href="@{/stages/{id}(id=${s.id})}" th:text="${s.sujet}">Sujet</a></td>
-                    <td th:text="${s.entreprise.raisonSociale}">Entreprise</td>
-                    <td th:text="${s.etudiant != null ? s.etudiant.nomComplet : '-'}">Etudiant</td>
-                    <td>
-                        <span th:text="${s.dateDebut}">2026-01-01</span>
-                        &rarr;
-                        <span th:text="${s.dateFin}">2026-06-30</span>
-                    </td>
-                    <td>
-                        <span class="badge" th:classappend="|statut-${s.statut.name()}|"
-                              th:text="${s.statut.label}">EN COURS</span>
-                    </td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(stages)}">
-                    <td colspan="5" class="text-center text-muted py-4">Aucun stage enregistre.</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
     </div>
-
-</div>
 </body>
 </html>
+

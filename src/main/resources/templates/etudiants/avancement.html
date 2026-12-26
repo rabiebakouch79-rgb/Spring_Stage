@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Mon avancement</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <div class="page-kicker">Espace etudiant</div>
+            <h1 class="page-title">Mon avancement</h1>
+            <p class="page-subtitle">Declarez l'avancement de vos travaux et consultez l'historique reel.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/etudiant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm mb-4" th:if="${!stats.aUnStage()}">
+        <div class="empty-state"><div>Aucun stage n'est affecte : impossible de declarer un avancement.</div></div>
+    </div>
+
+    <div class="row g-3" th:if="${stats.aUnStage()}">
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Nouvelle declaration</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/etudiants/{id}/avancement(id=${stats.etudiantId()})}">
+                        <input type="hidden" name="retour" value="/etudiant/avancement">
+                        <div class="mb-3">
+                            <label class="form-label" for="dateDeclaration">Date</label>
+                            <input class="form-control" id="dateDeclaration" name="dateDeclaration" type="date">
+                            <div class="form-text">Laissez vide pour utiliser la date du jour.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="pourcentage">Pourcentage d'avancement</label>
+                            <input class="form-control" id="pourcentage" name="pourcentage" type="number"
+                                   min="0" max="100" step="1" required placeholder="0 - 100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="commentaire">Commentaire</label>
+                            <textarea class="form-control" id="commentaire" name="commentaire" rows="3"
+                                      placeholder="Ce que vous avez realise"></textarea>
+                        </div>
+                        <button class="btn btn-primary w-100">Declarer mon avancement</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="chart-card mb-3">
+                <div class="card-header"><span class="fw-semibold">Evolution de mon avancement</span></div>
+                <div class="card-body">
+                    <div class="chart-holder">
+                        <canvas id="chartHistorique" role="img" aria-label="Historique de mes declarations"></canvas>
+                        <div class="chart-empty d-none" data-empty-for="chartHistorique">Aucune declaration.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Historique</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item" th:each="d : ${stats.historiqueAvancement()}">
+                        <div class="d-flex justify-content-between">
+                            <strong th:text="|${d.pourcentage()}%|">0%</strong>
+                            <small class="text-muted" th:text="${d.date()}">date</small>
+                        </div>
+                    </li>
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(stats.historiqueAvancement())}">
+                        Aucune declaration enregistree.
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

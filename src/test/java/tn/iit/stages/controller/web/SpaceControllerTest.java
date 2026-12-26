@@ -147,9 +147,10 @@ class SpaceControllerTest {
 
         Etudiant autre = etudiantTest("autre.espace@iit.tn", "ETU-ESPACE-2");
 
+        // Nouvel espace etudiant : tableau de bord rendu (plus de redirection).
         mockMvc.perform(get("/etudiant/espace"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/etudiants/" + etudiant.getId()));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Espace etudiant")));
 
         mockMvc.perform(get("/etudiants/{id}", etudiant.getId()))
                 .andExpect(status().isOk())

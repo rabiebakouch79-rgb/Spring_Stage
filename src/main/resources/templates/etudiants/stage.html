@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Mon stage</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <div class="page-kicker">Espace etudiant</div>
+            <h1 class="page-title">Mon stage</h1>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/etudiant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm mb-4" th:if="${!stats.aUnStage()}">
+        <div class="empty-state"><div>Aucun stage n'est affecte a votre profil.</div></div>
+    </div>
+
+    <div th:if="${stats.aUnStage()}">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <h2 class="h4 mb-1" th:text="${stats.sujet()}">Sujet</h2>
+                        <div class="text-muted" th:text="${stats.entreprise()}">Entreprise</div>
+                    </div>
+                    <span class="badge" th:text="${stats.statut()}">Statut</span>
+                </div>
+                <p class="mt-3 mb-3 text-muted" th:if="${etudiant.stage != null and etudiant.stage.description != null}"
+                   th:text="${etudiant.stage.description}">Description</p>
+                <div class="row g-3">
+                    <div class="col-md-3"><span class="text-muted small d-block">Debut</span><span th:text="${stats.dateDebut()}">-</span></div>
+                    <div class="col-md-3"><span class="text-muted small d-block">Fin</span><span th:text="${stats.dateFin()}">-</span></div>
+                    <div class="col-md-3"><span class="text-muted small d-block">Encadrant</span><span th:text="${stats.encadrantNom() ?: 'Non affecte'}">-</span></div>
+                    <div class="col-md-3"><span class="text-muted small d-block">Avancement</span><span th:text="|${stats.avancementEtapes()}%|">0%</span></div>
+                </div>
+                <div class="progress mt-2" style="height:9px;">
+                    <div class="progress-bar" th:style="|width: ${stats.avancementEtapes()}%|"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-semibold">Etapes de progression</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light"><tr><th>#</th><th>Titre</th><th>Statut</th><th>Validation</th></tr></thead>
+                            <tbody>
+                            <tr th:each="e : ${stats.etapes()}">
+                                <td th:text="${e.ordre()}">1</td>
+                                <td th:text="${e.titre()}">Titre</td>
+                                <td><span class="badge badge-soft" th:text="${e.statut()}">Statut</span></td>
+                                <td class="small" th:text="${e.dateValidation() ?: '—'}">—</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(stats.etapes())}">
+                                <td colspan="4" class="text-center text-muted py-3">Aucune etape.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-semibold">Compteurs</div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between"><span>Etapes validees</span><strong th:text="|${stats.etapesValidees()} / ${stats.etapesTotal()}|">0/0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Reunions</span><strong th:text="${stats.reunions()}">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Livrables</span><strong th:text="${stats.livrables()}">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Observations</span><strong th:text="${stats.observations()}">0</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

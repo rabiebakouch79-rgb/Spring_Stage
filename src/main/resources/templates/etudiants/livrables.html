@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Mes livrables</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <div class="page-kicker">Espace etudiant</div>
+            <h1 class="page-title">Mes livrables</h1>
+            <p class="page-subtitle">Deposez les informations ou liens vers vos livrables.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/etudiant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm mb-4" th:if="${!stats.aUnStage()}">
+        <div class="empty-state"><div>Aucun stage n'est affecte : impossible de deposer un livrable.</div></div>
+    </div>
+
+    <div class="row g-3" th:if="${stats.aUnStage()}">
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Nouveau livrable</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/etudiants/{id}/livrables(id=${stats.etudiantId()})}">
+                        <input type="hidden" name="retour" value="/etudiant/livrables">
+                        <div class="mb-3">
+                            <label class="form-label" for="titre">Titre</label>
+                            <input class="form-control" id="titre" name="titre" type="text" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="url">Lien (optionnel)</label>
+                            <input class="form-control" id="url" name="url" type="url" placeholder="https://...">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="description">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="dateDepot">Date de depot</label>
+                            <input class="form-control" id="dateDepot" name="dateDepot" type="date">
+                        </div>
+                        <button class="btn btn-primary w-100">Deposer le livrable</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Livrables deposes</span>
+                    <span class="badge text-bg-secondary" th:text="${stats.livrables()}">0</span>
+                </div>
+                <ul class="list-group list-group-flush" th:if="${etudiant.stage != null}">
+                    <li class="list-group-item" th:each="l : ${etudiant.stage.livrables}">
+                        <div class="d-flex justify-content-between">
+                            <a th:if="${l.url != null and !l.url.isEmpty()}" th:href="${l.url}"
+                               target="_blank" rel="noopener" th:text="${l.titre}">Titre</a>
+                            <span th:if="${l.url == null or l.url.isEmpty()}" th:text="${l.titre}">Titre</span>
+                            <small class="text-muted" th:text="${l.dateDepot}">date</small>
+                        </div>
+                        <div class="small text-muted" th:if="${l.description}" th:text="${l.description}">Description</div>
+                    </li>
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(etudiant.stage.livrables)}">
+                        Aucun livrable depose.
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

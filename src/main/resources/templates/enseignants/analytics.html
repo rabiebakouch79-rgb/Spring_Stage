@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Analyse - Espace enseignant</title>
+</head>
+<body>
+<div layout:fragment="content" data-dashboard="enseignant">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Espace enseignant</div>
+            <h1 class="page-title">Analyse de supervision</h1>
+            <p class="page-subtitle">Indicateurs limites a vos etudiants affectes :
+                <span th:text="${stats.enseignantNom()}">Enseignant</span>.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/enseignant/espace}">Retour</a>
+    </div>
+
+    <div class="kpi-grid reveal-block">
+        <div class="kpi-card">
+            <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg></span>
+            <div class="kpi-body"><div class="kpi-value" th:text="${stats.totalEtudiants()}">0</div><div class="kpi-label">Etudiants</div></div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-success"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span>
+            <div class="kpi-body"><div class="kpi-value" th:text="${stats.stagesEnCours()}">0</div><div class="kpi-label">En cours</div></div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-warning"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <div class="kpi-body"><div class="kpi-value" th:text="${stats.etapesAValider()}">0</div><div class="kpi-label">A valider</div></div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-success"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+            <div class="kpi-body"><div class="kpi-value"><span th:text="${stats.avancementMoyen()}">0</span>%</div><div class="kpi-label">Avancement moyen</div></div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-4">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Statut des stages</span></div>
+                <div class="card-body"><div class="chart-holder">
+                    <canvas id="chartStatut" role="img" aria-label="Statut des stages"></canvas>
+                    <div class="chart-empty d-none" data-empty-for="chartStatut">Aucun stage.</div>
+                </div></div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Avancement par tranche</span></div>
+                <div class="card-body"><div class="chart-holder">
+                    <canvas id="chartAvancement" role="img" aria-label="Tranches d'avancement"></canvas>
+                    <div class="chart-empty d-none" data-empty-for="chartAvancement">Aucun stage.</div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Avancement par etudiant</span></div>
+                <div class="card-body"><div class="chart-holder">
+                    <canvas id="chartCharge" role="img" aria-label="Avancement par etudiant"></canvas>
+                    <div class="chart-empty d-none" data-empty-for="chartCharge">Aucun etudiant avec stage.</div>
+                </div></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="card-header"><span class="fw-semibold">Evolution declaree</span></div>
+                <div class="card-body"><div class="chart-holder">
+                    <canvas id="chartProgression" role="img" aria-label="Evolution declaree"></canvas>
+                    <div class="chart-empty d-none" data-empty-for="chartProgression">Aucune declaration.</div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Detail par etudiant</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Etudiant</th><th>Filiere / niveau</th><th>Stage</th><th>Statut</th><th>Avancement etapes</th><th>Dernier declare</th><th>Attention</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${stats.etudiants()}">
+                    <td th:text="${e.nom()}">Etudiant</td>
+                    <td th:text="|${e.filiere()} / ${e.niveau()}|">Filiere</td>
+                    <td th:text="${e.aUnStage() ? e.sujetStage() : 'Aucun stage'}">Stage</td>
+                    <td>
+                        <span th:if="${e.statutStage() != null}" class="badge badge-soft" th:text="${e.statutStage()}">Statut</span>
+                        <span th:if="${e.statutStage() == null}" class="text-muted">&mdash;</span>
+                    </td>
+                    <td th:text="|${e.avancement()}%|">0%</td>
+                    <td th:text="${e.dernierAvancementDeclare() != null ? e.dernierAvancementDeclare() + '%' : '-'}">-</td>
+                    <td>
+                        <span th:if="${!e.aUnStage() or (e.statutStage() == 'En cours' and e.avancement() < 50)}"
+                              class="badge text-bg-warning">A suivre</span>
+                        <span th:if="${e.aUnStage() and (e.statutStage() != 'En cours' or e.avancement() >= 50)}"
+                              class="badge text-bg-success">OK</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(stats.etudiants())}">
+                    <td colspan="7" class="text-center text-muted py-4">Aucun etudiant affecte.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>
