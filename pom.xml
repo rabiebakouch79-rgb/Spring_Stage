@@ -65,10 +65,20 @@
         </dependency>
 
 
-        <!-- Driver MySQL : base XAMPP (developpement) et MySQL du docker-compose -->
+        <!-- Driver MySQL : MySQL 8.4 du docker-compose (profil docker) -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Driver MariaDB : base XAMPP (MariaDB) en developpement et en test.
+             Le serveur MariaDB local publie une table information_schema.KEYWORDS
+             sans colonne RESERVED, ce qui casse DatabaseMetaData#getSQLKeywords()
+             du driver MySQL. Le driver MariaDB officiel gere ce serveur. -->
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
             <scope>runtime</scope>
         </dependency>
 

@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/springJpaStagesJpaTest?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC",
+        "spring.datasource.url=jdbc:mariadb://localhost:3306/springJpaStagesJpaTest?createDatabaseIfNotExist=true&useSSL=false",
         "spring.jpa.hibernate.ddl-auto=update"
 })
 class StageRepositoryTest {
