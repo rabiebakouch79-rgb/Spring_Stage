@@ -1,142 +1,254 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#172554">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <title>Inscription - Gestion des stages</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body class="app-auth app-auth-plain">
-<div class="container">
-    <div class="card app-auth-card">
-        <div class="card-body">
-            <div class="text-center mb-4">
-                <a class="app-auth-brandline" th:href="@{/}" aria-label="Stages IIT, accueil">
-                    <span class="brand-mark">S</span>
-                    <span>Stages <strong>IIT</strong></span>
-                </a>
-                <h1 class="app-auth-heading">Creer un compte</h1>
-                <p class="app-auth-subtitle">Etudiant ou enseignant de l'IIT.</p>
-            </div>
+<body class="app-auth">
+<main class="auth-v2">
 
-            <form th:action="@{/register}" th:object="${inscription}" method="post">
+    <!-- ===== Panneau visuel ===== -->
+    <section class="auth-visual" aria-label="Presentation de la plateforme">
+        <span class="auth-orb auth-orb-1"></span>
+        <span class="auth-orb auth-orb-2"></span>
+        <span class="auth-orb auth-orb-3"></span>
+
+        <a class="app-brand" th:href="@{/}" aria-label="Stages IIT, accueil" style="position:relative;z-index:1;color:#fff;">
+            <span class="brand-mark">S</span>
+            <span>Stages <strong>IIT</strong></span>
+        </a>
+
+        <div class="auth-visual-content">
+            <div class="page-kicker">Rejoindre la plateforme</div>
+            <h1 class="auth-headline">Creez votre compte en quelques instants.</h1>
+            <p class="auth-subhead">
+                Choisissez votre profil etudiant ou enseignant. Votre fiche metier est
+                creee automatiquement et reliee a votre compte.
+            </p>
+            <ul class="auth-features">
+                <li class="auth-feature">
+                    <span class="auth-feature-ic"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg></span>
+                    <span><strong>Etudiant</strong> — numero, filiere et niveau.</span>
+                </li>
+                <li class="auth-feature">
+                    <span class="auth-feature-ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span>
+                    <span><strong>Enseignant</strong> — grade et specialite.</span>
+                </li>
+                <li class="auth-feature">
+                    <span class="auth-feature-ic"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+                    <span><strong>Securise</strong> — mot de passe chiffre (BCrypt).</span>
+                </li>
+            </ul>
+        </div>
+
+        <span class="auth-note">IIT, Institut International de Technologie</span>
+    </section>
+
+    <!-- ===== Formulaire ===== -->
+    <section class="auth-panel">
+        <div class="auth-form-card is-wide auth-reveal">
+            <a class="auth-mobile-brand app-brand" th:href="@{/}" aria-label="Stages IIT, accueil">
+                <span class="brand-mark">S</span>
+                <span>Stages <strong>IIT</strong></span>
+            </a>
+
+            <h1 class="auth-heading">Creer un compte</h1>
+            <p class="auth-subtitle">Etudiant ou enseignant de l'IIT.</p>
+
+            <form th:action="@{/register}" th:object="${inscription}" method="post" data-auth-form>
                 <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2">
-                    <p class="mb-0" th:each="erreur : ${#fields.globalErrors()}"
-                       th:text="${erreur}"></p>
+                    <p class="mb-0" th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}"></p>
                 </div>
+
+                <!-- Role -->
+                <span class="form-label d-block mb-2">Je m'inscris en tant que</span>
+                <div class="role-grid">
+                    <label class="role-option" th:each="r : ${roles}" th:for="|role-${r}|">
+                        <input class="role-input" type="radio" th:field="*{role}" th:value="${r}"
+                               th:id="|role-${r}|" required>
+                        <span class="role-ic">
+                            <svg th:if="${r.name() == 'ETUDIANT'}" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg>
+                            <svg th:if="${r.name() == 'ENSEIGNANT'}" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg>
+                        </span>
+                        <span>
+                            <span class="role-name d-block" th:text="${r.label}">Role</span>
+                            <span class="role-desc" th:text="${r.name() == 'ETUDIANT'} ? 'Stagiaire' : 'Encadrant'">Profil</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="text-danger small mb-2" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></div>
+
+                <!-- Identite -->
+                <div class="auth-section-title">Informations personnelles</div>
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label" for="nom">Nom</label>
-                        <input class="form-control" th:field="*{nom}" id="nom" type="text" required>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('nom')}"
-                             th:errors="*{nom}"></div>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                            <input class="form-control" th:field="*{nom}" id="nom" type="text" required placeholder="Nom">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="prenom">Prenom</label>
-                        <input class="form-control" th:field="*{prenom}" id="prenom" type="text" required>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('prenom')}"
-                             th:errors="*{prenom}"></div>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                            <input class="form-control" th:field="*{prenom}" id="prenom" type="text" required placeholder="Prenom">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}"></div>
                     </div>
-                    <div class="col-md-8">
+                    <div class="col-md-7">
                         <label class="form-label" for="email">Email</label>
-                        <input class="form-control" th:field="*{email}" id="email" type="email" required>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('email')}"
-                             th:errors="*{email}"></div>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <input class="form-control" th:field="*{email}" id="email" type="email" required placeholder="vous@iit.tn">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-5">
                         <label class="form-label" for="telephone">Telephone</label>
-                        <input class="form-control" th:field="*{telephone}" id="telephone" type="text">
-                        <div class="text-danger small" th:if="${#fields.hasErrors('telephone')}"
-                             th:errors="*{telephone}"></div>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7A2 2 0 0 1 22 16.9Z"/></svg>
+                            <input class="form-control" th:field="*{telephone}" id="telephone" type="text" placeholder="+216 ...">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('telephone')}" th:errors="*{telephone}"></div>
                     </div>
+                </div>
+
+                <!-- Securite -->
+                <div class="auth-section-title mt-3">Securite</div>
+                <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label" for="motDePasse">Mot de passe</label>
-                        <input class="form-control" th:field="*{motDePasse}" id="motDePasse"
-                               type="password" required>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('motDePasse')}"
-                             th:errors="*{motDePasse}"></div>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                            <input class="form-control has-toggle" th:field="*{motDePasse}" id="motDePasse"
+                                   type="password" required placeholder="6 caracteres minimum">
+                            <button class="auth-pw-toggle" type="button" data-pw-toggle="#motDePasse" aria-label="Afficher le mot de passe">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('motDePasse')}" th:errors="*{motDePasse}"></div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="confirmation">Confirmation</label>
-                        <input class="form-control" th:field="*{confirmation}" id="confirmation"
-                               type="password" required>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('confirmation')}"
-                             th:errors="*{confirmation}"></div>
-                    </div>
-                    <div class="col-12">
-                        <span class="form-label d-block">Je m'inscris en tant que</span>
-                        <div class="form-check form-check-inline" th:each="r : ${roles}">
-                            <input class="form-check-input" type="radio"
-                                   th:field="*{role}" th:value="${r}"
-                                   th:id="|role-${r}|">
-                            <label class="form-check-label" th:for="|role-${r}|"
-                                   th:text="${r.label}">Role</label>
+                        <div class="auth-input mb-0">
+                            <svg class="field-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                            <input class="form-control has-toggle" th:field="*{confirmation}" id="confirmation"
+                                   type="password" required placeholder="Repeter le mot de passe">
+                            <button class="auth-pw-toggle" type="button" data-pw-toggle="#confirmation" aria-label="Afficher la confirmation">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
                         </div>
-                        <div class="text-danger small" th:if="${#fields.hasErrors('role')}"
-                             th:errors="*{role}"></div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('confirmation')}" th:errors="*{confirmation}"></div>
                     </div>
                 </div>
 
-                <div id="blocEtudiant" class="border rounded p-3 mt-3 d-none">
-                    <div class="fw-semibold mb-2">Informations etudiant</div>
+                <!-- Etudiant -->
+                <div id="blocEtudiant" class="d-none">
+                    <div class="auth-section-title mt-3">Informations etudiant</div>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label" for="numeroEtudiant">Numero etudiant</label>
-                            <input class="form-control" th:field="*{numeroEtudiant}"
-                                   id="numeroEtudiant" type="text">
+                            <input class="form-control" th:field="*{numeroEtudiant}" id="numeroEtudiant" type="text" placeholder="ETU-...">
+                            <div class="text-danger small" th:if="${#fields.hasErrors('numeroEtudiant')}" th:errors="*{numeroEtudiant}"></div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="filiere">Filiere</label>
-                            <input class="form-control" th:field="*{filiere}" id="filiere" type="text">
+                            <input class="form-control" th:field="*{filiere}" id="filiere" type="text" placeholder="Genie Logiciel">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="niveau">Niveau</label>
-                            <input class="form-control" th:field="*{niveau}" id="niveau" type="text">
+                            <input class="form-control" th:field="*{niveau}" id="niveau" type="text" placeholder="3eme annee">
                         </div>
                     </div>
                 </div>
 
-                <div id="blocEnseignant" class="border rounded p-3 mt-3 d-none">
-                    <div class="fw-semibold mb-2">Informations enseignant</div>
+                <!-- Enseignant -->
+                <div id="blocEnseignant" class="d-none">
+                    <div class="auth-section-title mt-3">Informations enseignant</div>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label" for="grade">Grade</label>
-                            <input class="form-control" th:field="*{grade}" id="grade" type="text">
+                            <input class="form-control" th:field="*{grade}" id="grade" type="text" placeholder="Maitre de conferences">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="specialite">Specialite</label>
-                            <input class="form-control" th:field="*{specialite}" id="specialite"
-                                   type="text">
+                            <input class="form-control" th:field="*{specialite}" id="specialite" type="text" placeholder="Genie logiciel">
                         </div>
                     </div>
                 </div>
 
-                <button class="btn btn-primary w-100 mt-4" type="submit">Creer mon compte</button>
+                <button class="btn btn-primary w-100 auth-submit mt-4" type="submit">
+                    <span class="btn-label">Creer mon compte</span>
+                    <span class="spinner" aria-hidden="true"></span>
+                </button>
             </form>
 
-            <p class="text-center small mt-3 mb-0">
+            <p class="auth-foot mb-0">
                 Deja inscrit ? <a th:href="@{/login}">Se connecter</a>
             </p>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script>
-    function majSections() {
-        const choisi = document.querySelector('input[name="role"]:checked');
-        const etudiant = choisi && choisi.value === 'ETUDIANT';
-        const enseignant = choisi && choisi.value === 'ENSEIGNANT';
-        document.getElementById('blocEtudiant').classList.toggle('d-none', !etudiant);
-        document.getElementById('blocEnseignant').classList.toggle('d-none', !enseignant);
-    }
-    document.addEventListener('DOMContentLoaded', function () {
+    (function () {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reduce && window.gsap) {
+            gsap.from(".auth-visual-content > *", { y: 18, opacity: 0, duration: 0.7, stagger: 0.09, ease: "power3.out" });
+            gsap.from(".auth-visual > .app-brand", { y: -10, opacity: 0, duration: 0.6, ease: "power2.out" });
+        }
+
+        function majSections() {
+            var choisi = document.querySelector('input[name="role"]:checked');
+            var etudiant = choisi && choisi.value === 'ETUDIANT';
+            var enseignant = choisi && choisi.value === 'ENSEIGNANT';
+            montrer('blocEtudiant', etudiant);
+            montrer('blocEnseignant', enseignant);
+        }
+
+        function montrer(id, visible) {
+            var bloc = document.getElementById(id);
+            if (!bloc) return;
+            var etaitCache = bloc.classList.contains('d-none');
+            bloc.classList.toggle('d-none', !visible);
+            if (visible && etaitCache && !reduce) {
+                bloc.classList.remove('auth-reveal');
+                void bloc.offsetWidth;
+                bloc.classList.add('auth-reveal');
+            }
+        }
+
         document.querySelectorAll('input[name="role"]').forEach(function (radio) {
             radio.addEventListener('change', majSections);
         });
+
+        document.querySelectorAll("[data-pw-toggle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var input = document.querySelector(btn.getAttribute("data-pw-toggle"));
+                if (!input) return;
+                var show = input.type === "password";
+                input.type = show ? "text" : "password";
+                btn.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+            });
+        });
+
+        document.querySelectorAll("form[data-auth-form]").forEach(function (form) {
+            form.addEventListener("submit", function () {
+                var btn = form.querySelector(".auth-submit");
+                if (btn) { btn.classList.add("is-loading"); }
+            });
+        });
+
         majSections();
-    });
+    })();
 </script>
 </body>
 </html>
