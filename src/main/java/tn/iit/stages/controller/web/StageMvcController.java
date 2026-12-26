@@ -205,6 +205,11 @@ public class StageMvcController {
                                    @PathVariable Long reunionId,
                                    RedirectAttributes redirectAttributes) {
         verifierAccesStage(id);
+        if (!appartientAuStage(id, reunionId, TypeSousRessource.REUNION)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Cette reunion n'appartient pas a ce stage.");
+            return "redirect:/stages/" + id;
+        }
         reunionService.delete(reunionId);
         redirectAttributes.addFlashAttribute("message", "Reunion supprimee.");
         return "redirect:/stages/" + id;
@@ -251,6 +256,11 @@ public class StageMvcController {
                                @RequestParam(required = false) Long enseignantId,
                                RedirectAttributes redirectAttributes) {
         verifierAccesStage(id);
+        if (!appartientAuStage(id, etapeId, TypeSousRessource.ETAPE)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Cette etape n'appartient pas a ce stage.");
+            return "redirect:/stages/" + id;
+        }
         Long enseignantCourant = currentUserService.enseignantId();
         if (enseignantCourant != null) {
             enseignantId = enseignantCourant;
@@ -310,6 +320,24 @@ public class StageMvcController {
         return currentUserService.utilisateurCourant()
                 .map(tn.iit.stages.model.Utilisateur::getEnseignant)
                 .orElse(null);
+    }
+
+    private enum TypeSousRessource { REUNION, ETAPE }
+
+    /**
+     * Verifie qu'une sous-ressource (reunion, etape) appartient bien au stage
+     * indique dans l'URL. Empeche un utilisateur autorise sur son propre stage
+     * de manipuler une sous-ressource d'un autre stage via un identifiant
+     * falsifie (controle d'acces horizontal / IDOR).
+     */
+    private boolean appartientAuStage(Long stageId, Long sousRessourceId,
+                                      TypeSousRessource type) {
+        return switch (type) {
+            case REUNION -> reunionService.findByStage(stageId).stream()
+                    .anyMatch(r -> r.getId() != null && r.getId().equals(sousRessourceId));
+            case ETAPE -> etapeService.findByStage(stageId).stream()
+                    .anyMatch(e -> e.getId() != null && e.getId().equals(sousRessourceId));
+        };
     }
 
     private void preparerFormulaire(Model model) {

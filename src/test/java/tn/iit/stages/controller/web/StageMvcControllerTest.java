@@ -11,13 +11,17 @@ import tn.iit.stages.model.Enseignant;
 import tn.iit.stages.model.Entreprise;
 import tn.iit.stages.model.Etudiant;
 import tn.iit.stages.model.Observation;
+import tn.iit.stages.model.Reunion;
 import tn.iit.stages.model.Stage;
+import tn.iit.stages.model.StatutStage;
 import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EntrepriseRepository;
 import tn.iit.stages.repository.EtudiantRepository;
 import tn.iit.stages.repository.ObservationRepository;
 import tn.iit.stages.repository.ReunionRepository;
 import tn.iit.stages.repository.StageRepository;
+
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -156,5 +160,62 @@ class StageMvcControllerTest {
 
         mockMvc.perform(get("/stages/{id}", autreStage.getId()))
                 .andExpect(status().isForbidden());
+    }
+
+    /**
+     * Controle horizontal : un enseignant ne doit pas pouvoir supprimer une
+     * reunion appartenant a un autre stage en fournissant l'identifiant de
+     * cette reunion avec l'identifiant de son propre stage.
+     */
+    @Test
+    @WithMockUser(username = "mohamed.zayani@iit.tn", roles = "ENSEIGNANT")
+    void unEnseignantNePeutPasSupprimerUneReunionDUnAutreStage() throws Exception {
+        Entreprise entreprise = entrepriseRepository.findAll().get(0);
+        Enseignant autre = enseignantRepository.findAll().stream()
+                .filter(e -> !"mohamed.zayani@iit.tn".equals(e.getEmail()))
+                .findFirst().orElseThrow();
+        Stage propreStage = stageRepository.findAll().stream()
+                .filter(s -> s.getEtudiant() != null && s.getEtudiant().getEncadrant() != null
+                        && "mohamed.zayani@iit.tn".equals(s.getEtudiant().getEncadrant().getEmail()))
+                .findFirst().orElseThrow();
+
+        long marqueur = System.currentTimeMillis();
+        Etudiant etudiant = etudiantRepository.save(new Etudiant("Etranger", "Test",
+                "foreign." + marqueur + "@iit.tn", "+216 00 000 011",
+                "ETU-FOR-" + marqueur, "GL", "1ere annee"));
+        etudiant.setEncadrant(autre);
+        etudiantRepository.saveAndFlush(etudiant);
+
+        Stage stageEtranger = new Stage("Stage etranger", "",
+                LocalDate.now(), LocalDate.now().plusDays(30), StatutStage.EN_COURS);
+        stageEtranger.setEntreprise(entreprise);
+        stageEtranger.setEtudiant(etudiant);
+        etudiant.setStage(stageEtranger);
+        Reunion reunionEtrangere = new Reunion(LocalDate.now(), "Reunion etrangere", "");
+        stageEtranger.addReunion(reunionEtrangere);
+        stageRepository.saveAndFlush(stageEtranger);
+        Long reunionEtrangereId = reunionEtrangere.getId();
+
+        try {
+            mockMvc.perform(post("/stages/{id}/reunions/{reunionId}/delete",
+                            propreStage.getId(), reunionEtrangereId)
+                            .with(csrf()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/stages/" + propreStage.getId()));
+
+            assertThat(reunionRepository.existsById(reunionEtrangereId)).isTrue();
+        } finally {
+            stageRepository.findById(stageEtranger.getId()).ifPresent(s -> {
+                s.setEtudiant(null);
+                stageRepository.saveAndFlush(s);
+                stageRepository.delete(s);
+            });
+            etudiantRepository.findById(etudiant.getId()).ifPresent(e -> {
+                e.setStage(null);
+                e.setEncadrant(null);
+                etudiantRepository.saveAndFlush(e);
+                etudiantRepository.delete(e);
+            });
+        }
     }
 }
