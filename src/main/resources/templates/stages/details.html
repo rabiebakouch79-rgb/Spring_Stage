@@ -33,7 +33,10 @@
                   onsubmit="return confirm('Supprimer ce stage et tout son suivi ?');">
                 <button class="btn btn-outline-danger">Supprimer</button>
             </form>
-            <a class="btn btn-outline-secondary" th:href="@{/stages}">Retour</a>
+            <a sec:authorize="hasRole('ADMIN')" class="btn btn-outline-secondary"
+               th:href="@{/stages}">Retour</a>
+            <a sec:authorize="hasRole('ENSEIGNANT')" class="btn btn-outline-secondary"
+               th:href="@{/enseignant/espace}">Retour</a>
         </div>
     </div>
 
@@ -81,11 +84,15 @@
                 </div>
                 <div class="col-12">
                     <div class="d-flex justify-content-between small text-muted mb-1">
-                        <span>Avancement des etapes</span>
+                        <span>Etapes validees</span>
                         <span th:text="|${stage.avancement}%|">0%</span>
                     </div>
                     <div class="progress" style="height: 10px;">
                         <div class="progress-bar" th:style="|width: ${stage.avancement}%|"></div>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Cet indicateur reflete les etapes validees par l'encadrant, pas les
+                        declarations d'avancement de l'etudiant.
                     </div>
                 </div>
             </div>
@@ -328,7 +335,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-body border-top">
+        <div class="card-body border-top" sec:authorize="hasRole('ADMIN')">
             <form method="post" th:action="@{/stages/{id}/livrables(id=${stage.id})}" th:object="${livrable}">
                 <div class="row g-2">
                     <div class="col-sm-4">

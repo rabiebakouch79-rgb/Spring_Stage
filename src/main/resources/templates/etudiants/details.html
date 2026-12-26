@@ -90,11 +90,15 @@
                         </p>
 
                         <div class="mb-2 d-flex justify-content-between small text-muted">
-                            <span>Avancement des etapes</span>
+                            <span>Etapes validees</span>
                             <span th:text="|${etudiant.stage.avancement}%|">0%</span>
                         </div>
-                        <div class="progress mb-4" style="height: 8px;">
+                        <div class="progress mb-2" style="height: 8px;">
                             <div class="progress-bar" th:style="|width: ${etudiant.stage.avancement}%|"></div>
+                        </div>
+                        <div class="small text-muted mb-4">
+                            Cet indicateur reflete les etapes validees par l'encadrant, pas les
+                            declarations d'avancement.
                         </div>
 
                         <h3 class="h6">Mon avancement declare</h3>

@@ -1002,8 +1002,9 @@ Cette organisation fournit les elements demandes dans la section 5 du rapport
   fetch joins.
 - **CI/CD** : un pipeline GitHub Actions (`mvn verify` + build Docker) peut etre
   ajoute pour automatiser les tests (avec un service MySQL).
-- **Docker** : les fichiers sont fournis ; la validation d'execution doit etre
-  faite sur un poste disposant de Docker Desktop.
+- **Docker** : les fichiers sont fournis et `docker compose up --build` a ete
+  valide sur le poste de l'equipe (conteneurs applicatif et MySQL, application
+  accessible sur <http://localhost:8080>).
 - **Rapport et video** : a produire (diagrammes de paquetages, classes par couche,
   deploiement, sequences SSR et CSR).
 
@@ -1152,7 +1153,7 @@ Les appels ci-dessous ont ete rejoues avec une session ADMIN et le jeton CSRF
 
 | Element | Statut |
 |---|---|
-| `docker compose up --build` | Non execute : Docker Desktop non installe sur le poste |
+| `docker compose up --build` | Execute avec succes sur le poste de l'equipe (2026-12-26) |
 | Depot GitHub (branches, PRs) | A initialiser par l'equipe |
 | Rapport UML (15-20 pages) | A produire |
 | Video de demonstration | A produire |
@@ -1189,3 +1190,10 @@ connecte** (le selecteur d'auteur/validateur n'est visible que pour l'admin),
 et les liens croises entre espaces (fiche etudiant <-> fiche enseignant) ne
 sont affiches qu'a l'administrateur. Un enseignant ne peut ouvrir et modifier
 que les stages de ses propres etudiants (403 sinon).
+
+### 13.9 Validation Docker (2026-12-26)
+
+`docker compose up --build` a ete execute avec succes sur le poste de l'equipe :
+les conteneurs applicatif et MySQL 8.4 demarrent, l'application est accessible
+sur <http://localhost:8080> et la base `stages` est creee par le profil `docker`.
+La procedure de la section 6.4 est donc validee.
