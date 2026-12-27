@@ -7,28 +7,242 @@
     <title>Accueil - Gestion des stages</title>
 </head>
 <body>
-<div layout:fragment="content">
-    <section class="welcome-panel reveal-block">
-        <div class="welcome-copy">
-            <div class="page-kicker">Suivi des stages</div>
-            <h1>Le stage, suivi avec plus de clarte.</h1>
+<div layout:fragment="content" class="home">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="home-hero reveal-block">
+        <div class="home-hero-copy">
+            <span class="home-eyebrow">Plateforme de l'IIT &middot; Stages</span>
+            <h1>Tous vos stages, <span class="accent">pilotés de A à Z.</span></h1>
             <p>
-                La plateforme de l'IIT centralise les stages, les entreprises d'accueil,
-                les enseignants encadrants et le suivi des etudiants. Connectez-vous avec
-                le compte fourni par l'etablissement pour acceder a votre espace.
+                Étudiants, enseignants encadrants et administration réunis autour d'un suivi
+                clair : entreprises d'accueil, réunions, observations, livrables et avancement,
+                au même endroit.
             </p>
-            <div class="d-flex flex-wrap gap-2 mt-3">
-                <a class="btn btn-dark" th:href="@{/login}">Se connecter</a>
-                <a class="btn btn-outline-secondary" th:href="@{/register}">Creer un compte</a>
+            <div class="home-cta">
+                <a class="btn btn-primary btn-lg" th:href="@{/login}">Se connecter</a>
+                <a class="btn btn-outline-secondary btn-lg" th:href="@{/register}">Créer un compte</a>
+            </div>
+            <ul class="home-trust">
+                <li>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    Trois espaces par rôle
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    Suivi en temps réel
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    Accès sécurisé
+                </li>
+            </ul>
+        </div>
+
+        <div class="home-hero-media">
+            <div class="home-media-frame">
+                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&amp;fit=crop&amp;w=1200&amp;q=80"
+                     alt="Étudiants et encadrants travaillant ensemble sur un projet de stage"
+                     loading="eager" decoding="async"
+                     onerror="this.style.display='none'">
+                <div class="home-media-overlay">
+                    <span class="home-badge">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        Suivi en temps réel
+                    </span>
+                </div>
+            </div>
+            <div class="home-float-card">
+                <span class="home-float-ico">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></svg>
+                </span>
+                <div>
+                    <strong>Rôles dédiés</strong>
+                    <span>3 espaces sécurisés</span>
+                </div>
             </div>
         </div>
     </section>
 
-    <p class="text-muted small text-center mt-4 mb-0">
-        Plateforme interne de l'IIT. L'acces aux espaces est reserve aux comptes
-        fournis par l'etablissement. Les nouveaux etudiants et enseignants peuvent
-        <a th:href="@{/register}">creer un compte</a>.
-    </p>
+    <!-- ===================== PARTNERS ===================== -->
+    <section class="home-partners-bar reveal-block" aria-label="Entreprises d'accueil">
+        <span>Entreprises d'accueil</span>
+        <span class="pt">Vermeg</span>
+        <span class="pt">Sagemcom</span>
+        <span class="pt">Telnet</span>
+    </section>
+
+    <!-- ===================== ROLES ===================== -->
+    <section class="home-section reveal-block">
+        <div class="home-head">
+            <span class="home-eyebrow">Pour chaque acteur</span>
+            <h2>Trois espaces, une seule plateforme</h2>
+            <p>Chaque utilisateur accède à un espace adapté à son rôle, avec des actions et un périmètre dédiés.</p>
+        </div>
+
+        <div class="home-roles">
+            <article class="home-role">
+                <div class="top">
+                    <span class="ico is-student"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg></span>
+                    <div>
+                        <h3>Étudiant</h3>
+                        <p class="role-sub">Mon parcours de stage</p>
+                    </div>
+                </div>
+                <ul>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Consulter les infos de son stage</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Déclarer son avancement (0–100 %)</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Déposer des livrables</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Suivre les retours de l'encadrant</li>
+                </ul>
+            </article>
+
+            <article class="home-role">
+                <div class="top">
+                    <span class="ico is-teacher"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></svg></span>
+                    <div>
+                        <h3>Enseignant</h3>
+                        <p class="role-sub">Supervision des stagiaires</p>
+                    </div>
+                </div>
+                <ul>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Suivre ses étudiants affectés</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Planifier et animer les réunions</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Valider les étapes et livrables</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Laisser observations et recommandations</li>
+                </ul>
+            </article>
+
+            <article class="home-role">
+                <div class="top">
+                    <span class="ico is-admin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg></span>
+                    <div>
+                        <h3>Administration</h3>
+                        <p class="role-sub">Pilotage pédagogique</p>
+                    </div>
+                </div>
+                <ul>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Gérer étudiants, enseignants et entreprises</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Affecter les encadrants</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Tableaux de bord et statistiques</li>
+                    <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Journal d'audit des actions</li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
+    <!-- ===================== FEATURES ===================== -->
+    <section class="home-section reveal-block">
+        <div class="home-head">
+            <span class="home-eyebrow">Fonctionnalités</span>
+            <h2>Tout le suivi, au même endroit</h2>
+            <p>Des outils conçus pour le quotidien des stages universitaires, sans dispersion.</p>
+        </div>
+        <div class="home-features">
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+                <h3>Réunions de suivi</h3>
+                <p>Planifier, replanifier, marquer comme réalisée ou annuler, avec notification de l'étudiant.</p>
+            </article>
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span>
+                <h3>Observations &amp; recommandations</h3>
+                <p>Des retours structurés de l'encadrant, consultables par l'étudiant dans son espace.</p>
+            </article>
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
+                <h3>Livrables &amp; revue</h3>
+                <p>Dépôt des livrables puis cycle de revue : soumis, en revue, approuvé ou corrections.</p>
+            </article>
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                <h3>Avancement</h3>
+                <p>Déclarations de progression (0–100 %) et historique pour visualiser la trajectoire.</p>
+            </article>
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+                <h3>Notifications</h3>
+                <p>Chaque événement important génère une notification lisible (lu / non lu).</p>
+            </article>
+            <article class="home-feature">
+                <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+                <h3>Tableaux de bord</h3>
+                <p>Statistiques par rôle : stages, charge des encadrants, taux de validation, avancement.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section class="home-section reveal-block">
+        <div class="home-head">
+            <span class="home-eyebrow">Comment ça marche</span>
+            <h2>Quatre étapes simples</h2>
+        </div>
+        <ol class="home-steps">
+            <li class="home-step">
+                <span class="num">1</span>
+                <h3>Créer un compte</h3>
+                <p>Inscription publique en tant qu'étudiant ou enseignant.</p>
+            </li>
+            <li class="home-step">
+                <span class="num">2</span>
+                <h3>Être rattaché</h3>
+                <p>L'administration affecte un encadrant et un stage à l'étudiant.</p>
+            </li>
+            <li class="home-step">
+                <span class="num">3</span>
+                <h3>Suivre le stage</h3>
+                <p>Réunions, observations, livrables et déclarations d'avancement.</p>
+            </li>
+            <li class="home-step">
+                <span class="num">4</span>
+                <h3>Valider</h3>
+                <p>L'encadrant valide les étapes et revise les livrables.</p>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ===================== SHOWCASE / GALLERY ===================== -->
+    <section class="home-showcase reveal-block">
+        <div class="home-head">
+            <span class="home-eyebrow">La vie du stage</span>
+            <h2>Un accompagnement concret</h2>
+            <p>De l'arrivée en entreprise à la soutenance, chaque étape est accompagnée.</p>
+        </div>
+        <div class="home-gallery">
+            <figure class="home-shot">
+                <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=800&amp;q=80"
+                     alt="Étudiants travaillant sur un projet"
+                     loading="lazy" decoding="async" onerror="this.style.display='none'">
+                <figcaption>Projets &amp; livrables</figcaption>
+            </figure>
+            <figure class="home-shot">
+                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&amp;fit=crop&amp;w=800&amp;q=80"
+                     alt="Espace de travail en entreprise"
+                     loading="lazy" decoding="async" onerror="this.style.display='none'">
+                <figcaption>Immersion en entreprise</figcaption>
+            </figure>
+            <figure class="home-shot">
+                <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&amp;fit=crop&amp;w=800&amp;q=80"
+                     alt="Poignée de main entre un étudiant et un encadrant"
+                     loading="lazy" decoding="async" onerror="this.style.display='none'">
+                <figcaption>Encadrement &amp; suivi</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <!-- ===================== CTA BAND ===================== -->
+    <section class="home-cta-band reveal-block">
+        <div>
+            <h2>Prêt à démarrer votre suivi de stage ?</h2>
+            <p>Connectez-vous avec votre compte IIT, ou créez-en un en quelques secondes.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-light" th:href="@{/login}">Se connecter</a>
+            <a class="btn btn-outline-light" th:href="@{/register}">Créer un compte</a>
+        </div>
+    </section>
+
 </div>
 </body>
 </html>

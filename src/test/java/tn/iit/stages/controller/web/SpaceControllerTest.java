@@ -70,7 +70,7 @@ class SpaceControllerTest {
     void lesPagesPubliquesSontAccessiblesSansAuthentification() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Le stage, suivi")))
+                .andExpect(content().string(containsString("Tous vos stages")))
                 .andExpect(content().string(containsString("Se connecter")));
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
