@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
@@ -94,6 +94,14 @@
                     </svg>
                     Nouveau stage
                 </a>
+                <a class="app-sidebar-link" th:href="@{/admin/assignments}" data-sidebar-link>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="m17 11 2 2 4-4"/>
+                    </svg>
+                    Affectations
+                </a>
 
                 <div class="app-sidebar-label">Exploration</div>
                 <a class="app-sidebar-link" th:href="@{/admin/analytics}" data-sidebar-link>
@@ -102,6 +110,13 @@
                         <path d="M7 15l4-4 3 3 5-6"/>
                     </svg>
                     Analytique
+                </a>
+                <a class="app-sidebar-link" th:href="@{/admin/activities}" data-sidebar-link>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 8v4l3 2"/>
+                        <circle cx="12" cy="12" r="9"/>
+                    </svg>
+                    Activites
                 </a>
                 <a class="app-sidebar-link" th:href="@{/csr/index.html}" target="_blank" rel="noopener">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -130,6 +145,20 @@
                         <path d="M7 15l4-4 3 3 5-6"/>
                     </svg>
                     Analyse
+                </a>
+                <a class="app-sidebar-link" th:href="@{/enseignant/validations}" data-sidebar-link>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 11l3 3L22 4"/>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                    Validations
+                </a>
+                <a class="app-sidebar-link" th:href="@{/enseignant/reunions}" data-sidebar-link>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                        <path d="M16 2v4M8 2v4M3 10h18"/>
+                    </svg>
+                    Reunions
                 </a>
                 <a class="app-sidebar-link" th:href="@{/}" data-sidebar-link>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -192,6 +221,16 @@
                         <path d="M4 21a8 8 0 0 1 16 0"/>
                     </svg>
                     Profil
+                </a>
+            </div>
+            <div sec:authorize="isAuthenticated()">
+                <div class="app-sidebar-label">Mon compte</div>
+                <a class="app-sidebar-link" th:href="@{/notifications}" data-sidebar-link>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+                    </svg>
+                    Notifications
                 </a>
             </div>
         </nav>

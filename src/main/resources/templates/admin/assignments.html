@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Affectations - Administration</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Espace administrateur</div>
+            <h1 class="page-title">Centre d'affectation</h1>
+            <p class="page-subtitle">Affectez ou reaffectez les enseignants encadrants et
+                surveillez la charge de supervision.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/admin}">Retour</a>
+    </div>
+
+    <div class="kpi-grid reveal-block">
+        <div class="kpi-card">
+            <span class="kpi-icon is-warning"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 2"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${#lists.size(sansEncadrant)}">0</div>
+                <div class="kpi-label">Sans encadrant</div>
+                <div class="kpi-hint">a affecter</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon is-success"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${#lists.size(assignes)}">0</div>
+                <div class="kpi-label">Etudiants encadres</div>
+                <div class="kpi-hint">affectation active</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/></svg></span>
+            <div class="kpi-body">
+                <div class="kpi-value" th:text="${#lists.size(enseignants)}">0</div>
+                <div class="kpi-label">Enseignants</div>
+                <div class="kpi-hint">encadrants disponibles</div>
+            </div>
+        </div>
+    </div>
+
+    <form class="row g-2 mb-3" method="get" th:action="@{/admin/assignments}">
+        <div class="col-sm-6 col-md-4">
+            <input class="form-control" type="text" name="q" th:value="${q}"
+                   placeholder="Nom, email ou numero etudiant">
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary">Rechercher</button>
+        </div>
+    </form>
+
+    <!-- ============ Etudiants sans encadrant ============ -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Etudiants sans encadrant</span>
+            <span class="badge text-bg-warning" th:text="${#lists.size(sansEncadrant)}">0</span>
+        </div>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(sansEncadrant)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Etudiant</th><th>Filiere / niveau</th><th style="min-width:280px;">Affecter un enseignant</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${sansEncadrant}">
+                    <td>
+                        <a th:href="@{/etudiants/{id}(id=${e.id})}" th:text="${e.nomComplet}">Etudiant</a>
+                        <div class="small text-muted" th:text="${e.email}">email</div>
+                    </td>
+                    <td th:text="|${e.filiere} / ${e.niveau}|">Filiere</td>
+                    <td>
+                        <form class="d-flex gap-1" method="post" th:action="@{/admin/assignments/assign}">
+                            <input type="hidden" name="etudiantId" th:value="${e.id}">
+                            <select class="form-select form-select-sm" name="enseignantId" required>
+                                <option value="">Choisir un enseignant</option>
+                                <option th:each="ens : ${enseignants}" th:value="${ens.id}"
+                                        th:text="|${ens.nomComplet} (${charge[ens.id] != null ? charge[ens.id] : 0})|"></option>
+                            </select>
+                            <button class="btn btn-sm btn-success text-nowrap">Affecter</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(sansEncadrant)}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
+            <div>Tous les etudiants ont un encadrant.</div>
+        </div>
+    </div>
+
+    <!-- ============ Etudiants encadres ============ -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Etudiants encadres</span>
+            <span class="badge text-bg-success" th:text="${#lists.size(assignes)}">0</span>
+        </div>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(assignes)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Etudiant</th><th>Encadrant actuel</th><th>Stage</th><th style="min-width:300px;">Reaffecter</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${assignes}">
+                    <td>
+                        <a th:href="@{/etudiants/{id}(id=${e.id})}" th:text="${e.nomComplet}">Etudiant</a>
+                        <div class="small text-muted" th:text="${e.email}">email</div>
+                    </td>
+                    <td th:text="${e.encadrant.nomComplet}">Encadrant</td>
+                    <td>
+                        <span th:if="${e.stage != null}" th:text="${e.stage.sujet}">Stage</span>
+                        <span th:if="${e.stage == null}" class="text-muted">Aucun stage</span>
+                    </td>
+                    <td>
+                        <form class="d-flex gap-1" method="post" th:action="@{/admin/assignments/assign}">
+                            <input type="hidden" name="etudiantId" th:value="${e.id}">
+                            <select class="form-select form-select-sm" name="enseignantId" required>
+                                <option th:each="ens : ${enseignants}" th:value="${ens.id}"
+                                        th:selected="${ens.id == e.encadrant.id}"
+                                        th:text="|${ens.nomComplet} (${charge[ens.id] != null ? charge[ens.id] : 0})|"></option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-secondary text-nowrap">Reaffecter</button>
+                        </form>
+                        <form method="post" class="mt-1" th:action="@{/admin/assignments/unassign}"
+                              onsubmit="return confirm('Retirer l encadrant de cet etudiant ?');">
+                            <input type="hidden" name="etudiantId" th:value="${e.id}">
+                            <button class="btn btn-sm btn-outline-danger">Retirer l'encadrant</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(assignes)}">
+            <div>Aucun etudiant affecte.</div>
+        </div>
+    </div>
+
+    <!-- ============ Charge de supervision ============ -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Charge de supervision</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>Enseignant</th><th>Grade / specialite</th><th class="text-end">Etudiants encadres</th></tr></thead>
+                <tbody>
+                <tr th:each="ens : ${enseignants}">
+                    <td th:text="${ens.nomComplet}">Enseignant</td>
+                    <td th:text="|${ens.grade} / ${ens.specialite}|">Grade</td>
+                    <td class="text-end" th:text="${charge[ens.id] != null ? charge[ens.id] : 0}">0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(enseignants)}">
+                    <td colspan="3" class="text-center text-muted py-3">Aucun enseignant.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

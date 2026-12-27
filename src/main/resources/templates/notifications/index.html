@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Notifications</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Mon compte</div>
+            <h1 class="page-title">Notifications</h1>
+            <p class="page-subtitle">
+                <span th:text="${nonLues}">0</span> non lue(s).
+            </p>
+        </div>
+        <form method="post" th:action="@{/notifications/read-all}" th:if="${nonLues > 0}">
+            <button class="btn btn-outline-secondary">Tout marquer comme lu</button>
+        </form>
+    </div>
+
+    <div class="card shadow-sm">
+        <ul class="list-group list-group-flush" th:if="${not #lists.isEmpty(notifications)}">
+            <li class="list-group-item" th:each="n : ${notifications}"
+                th:classappend="${!n.lu} ? 'bg-light'">
+                <div class="d-flex justify-content-between gap-3">
+                    <div>
+                        <span class="badge badge-soft" th:text="${n.type}">TYPE</span>
+                        <span th:if="${!n.lu}" class="badge text-bg-primary">Nouveau</span>
+                        <strong class="ms-1" th:text="${n.titre}">Titre</strong>
+                        <div class="small text-muted" th:text="${n.message}">Message</div>
+                        <div class="small text-muted" th:text="${n.dateCreation}">date</div>
+                    </div>
+                    <div class="d-flex flex-column gap-1 align-items-end">
+                        <a th:if="${n.lien != null}" class="btn btn-sm btn-outline-secondary"
+                           th:href="${n.lien}">Ouvrir</a>
+                        <form th:if="${!n.lu}" method="post"
+                              th:action="@{/notifications/{id}/read(id=${n.id})}">
+                            <button class="btn btn-sm btn-outline-primary text-nowrap">Marquer lu</button>
+                        </form>
+                    </div>
+                </div>
+            </li>
+        </ul>
+        <div class="empty-state" th:if="${#lists.isEmpty(notifications)}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+            <div>Aucune notification pour le moment.</div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

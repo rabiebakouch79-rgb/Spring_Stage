@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="fr">
 <head>
@@ -11,7 +12,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Stages</h1>
-        <a class="btn btn-primary" th:href="@{/stages/new}">Nouveau stage</a>
+        <a sec:authorize="hasRole('ADMIN')" class="btn btn-primary" th:href="@{/stages/new}">Nouveau stage</a>
     </div>
 
     <form class="row g-2 mb-3" method="get" th:action="@{/stages}">
@@ -51,8 +52,11 @@
                     <td><a th:href="@{/stages/{id}(id=${s.id})}" th:text="${s.sujet}">Sujet</a></td>
                     <td th:text="${s.entreprise.raisonSociale}">Entreprise</td>
                     <td>
-                        <a th:if="${s.etudiant != null}" th:href="@{/etudiants/{id}(id=${s.etudiant.id})}"
+                        <a sec:authorize="hasRole('ADMIN')" th:if="${s.etudiant != null}"
+                           th:href="@{/etudiants/{id}(id=${s.etudiant.id})}"
                            th:text="${s.etudiant.nomComplet}">Etudiant</a>
+                        <span sec:authorize="!hasRole('ADMIN')" th:if="${s.etudiant != null}"
+                              th:text="${s.etudiant.nomComplet}">Etudiant</span>
                         <span th:if="${s.etudiant == null}" class="text-muted">&mdash;</span>
                     </td>
                     <td class="text-nowrap">
@@ -70,15 +74,19 @@
                         <small class="text-muted" th:text="|${s.avancement}%|">0%</small>
                     </td>
                     <td class="text-end text-nowrap">
-                        <a class="btn btn-sm btn-outline-secondary"
-                           th:href="@{/stages/{id}(id=${s.id})}">Details</a>
-                        <a class="btn btn-sm btn-outline-secondary"
-                           th:href="@{/stages/{id}/edit(id=${s.id})}">Modifier</a>
-                        <form class="d-inline" method="post"
-                              th:action="@{/stages/{id}/delete(id=${s.id})}"
-                              onsubmit="return confirm('Supprimer ce stage et tout son suivi ?');">
-                            <button class="btn btn-sm btn-outline-danger">Supprimer</button>
-                        </form>
+                        <div sec:authorize="hasRole('ADMIN')">
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:href="@{/stages/{id}(id=${s.id})}">Details</a>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:href="@{/stages/{id}/edit(id=${s.id})}">Modifier</a>
+                            <form class="d-inline" method="post"
+                                  th:action="@{/stages/{id}/delete(id=${s.id})}"
+                                  onsubmit="return confirm('Supprimer ce stage et tout son suivi ?');">
+                                <button class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            </form>
+                        </div>
+                        <a sec:authorize="!hasRole('ADMIN')" class="btn btn-sm btn-primary"
+                           th:href="@{/stages/{id}(id=${s.id})}">Suivi</a>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(stages)}">

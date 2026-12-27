@@ -24,10 +24,17 @@
         </div>
         <ul class="list-group list-group-flush">
             <li class="list-group-item" th:each="r : ${stats.reunionsListe()}">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <strong th:text="${r.objet()}">Objet</strong>
-                    <small class="text-muted" th:text="${r.date()}">date</small>
+                    <span class="badge badge-soft" th:text="${r.statut()}">Planifiee</span>
                 </div>
+                <div class="small text-muted">
+                    <span th:text="${r.date()}">date</span>
+                    <span th:if="${r.heure() != null}" th:text="| ${r.heure()}|"></span>
+                    <span th:if="${r.lieu() != null and !r.lieu().isEmpty()}" th:text="| &middot; ${r.lieu()}|"></span>
+                </div>
+                <a th:if="${r.lienVisio() != null and !r.lienVisio().isEmpty()}" th:href="${r.lienVisio()}"
+                   target="_blank" rel="noopener" class="small">Lien visio</a>
                 <p class="mb-0 small text-muted" th:text="${r.compteRendu()} ?: 'Aucun compte rendu.'">CR</p>
             </li>
             <li class="list-group-item text-muted" th:if="${#lists.isEmpty(stats.reunionsListe())}">

@@ -113,7 +113,11 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <strong th:text="${r.objet}">Objet</strong>
                             <span class="d-flex align-items-center gap-2">
-                                <small class="text-muted" th:text="${r.dateReunion}">date</small>
+                                <span class="badge badge-soft" th:text="${r.statutLibelle}">Planifiee</span>
+                                <small class="text-muted">
+                                    <span th:text="${r.dateReunion}">date</span>
+                                    <span th:if="${r.heure != null}" th:text="| ${r.heure}|"></span>
+                                </small>
                                 <form method="post"
                                       th:action="@{/stages/{id}/reunions/{reunionId}/delete(id=${stage.id}, reunionId=${r.id})}"
                                       onsubmit="return confirm('Supprimer cette reunion ?');">
@@ -121,6 +125,9 @@
                                 </form>
                             </span>
                         </div>
+                        <div class="small text-muted" th:if="${r.lieu != null and !r.lieu.isEmpty()}" th:text="${r.lieu}"></div>
+                        <a class="small" th:if="${r.lienVisio != null and !r.lienVisio.isEmpty()}" th:href="${r.lienVisio}"
+                           target="_blank" rel="noopener">Lien visio</a>
                         <p class="mb-0 small text-muted" th:text="${r.compteRendu}">Compte rendu</p>
                     </li>
                     <li class="list-group-item text-muted small" th:if="${#lists.isEmpty(stage.reunions)}">
@@ -316,21 +323,42 @@
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">
-                <tr><th>Titre</th><th>Lien</th><th>Description</th><th>Depot</th></tr>
+                <tr><th>Titre</th><th>Lien</th><th>Depot</th><th>Statut</th><th>Revue</th><th>Decision</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="l : ${stage.livrables}">
                     <td th:text="${l.titre}">Titre</td>
                     <td>
                         <a th:if="${l.url != null and !l.url.isEmpty()}" th:href="${l.url}"
-                           target="_blank" th:text="${l.url}">url</a>
+                           target="_blank" th:text="Voir">Voir</a>
                         <span th:if="${l.url == null or l.url.isEmpty()}" class="text-muted">&mdash;</span>
                     </td>
-                    <td class="text-muted small" th:text="${l.description}">Description</td>
                     <td class="small" th:text="${l.dateDepot}">date</td>
+                    <td><span class="badge badge-soft" th:text="${l.statutLibelle}">Soumis</span></td>
+                    <td class="small">
+                        <div th:if="${l.revuPar != null}"
+                             th:text="|${l.dateRevue} - ${l.revuPar.nomComplet}|">-</div>
+                        <div class="text-muted" th:if="${l.feedback != null and !l.feedback.isEmpty()}"
+                             th:text="${l.feedback}"></div>
+                    </td>
+                    <td style="min-width: 190px;">
+                        <form sec:authorize="hasAnyRole('ADMIN','ENSEIGNANT')" method="post"
+                              class="d-flex flex-column gap-1"
+                              th:action="@{/stages/{id}/livrables/{lid}/review(id=${stage.id}, lid=${l.id})}">
+                            <select class="form-select form-select-sm" name="statut">
+                                <option value="EN_REVUE">En revue</option>
+                                <option value="APPROUVE">Approuve</option>
+                                <option value="CORRECTIONS_DEMANDEES">Corrections demandees</option>
+                            </select>
+                            <input class="form-control form-control-sm" type="text" name="feedback"
+                                   placeholder="Commentaire" th:value="${l.feedback}">
+                            <button class="btn btn-sm btn-success">Enregistrer la revue</button>
+                        </form>
+                        <span sec:authorize="!hasAnyRole('ADMIN','ENSEIGNANT')" class="text-muted small">&mdash;</span>
+                    </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(stage.livrables)}">
-                    <td colspan="4" class="text-center text-muted py-3">Aucun livrable depose.</td>
+                    <td colspan="6" class="text-center text-muted py-3">Aucun livrable depose.</td>
                 </tr>
                 </tbody>
             </table>

@@ -64,7 +64,16 @@
                             <span th:if="${l.url == null or l.url.isEmpty()}" th:text="${l.titre}">Titre</span>
                             <small class="text-muted" th:text="${l.dateDepot}">date</small>
                         </div>
-                        <div class="small text-muted" th:if="${l.description}" th:text="${l.description}">Description</div>
+                        <div class="mt-1">
+                            <span class="badge badge-soft" th:text="${l.statutLibelle}">Soumis</span>
+                            <span class="small text-muted" th:if="${l.revuPar != null}"
+                                  th:text="| &middot; revu par ${l.revuPar.nomComplet}|"></span>
+                        </div>
+                        <div class="small" th:if="${l.feedback != null and !l.feedback.isEmpty()}">
+                            <span class="text-muted">Retour de l'encadrant :</span>
+                            <span th:text="${l.feedback}"></span>
+                        </div>
+                        <div class="small text-muted" th:if="${l.description}" th:text="${l.description}"></div>
                     </li>
                     <li class="list-group-item text-muted" th:if="${#lists.isEmpty(etudiant.stage.livrables)}">
                         Aucun livrable depose.

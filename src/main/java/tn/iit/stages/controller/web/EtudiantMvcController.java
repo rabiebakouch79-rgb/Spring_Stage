@@ -18,10 +18,12 @@ import tn.iit.stages.exception.BusinessException;
 import tn.iit.stages.model.DeclarationAvancement;
 import tn.iit.stages.model.Etudiant;
 import tn.iit.stages.model.Livrable;
+import tn.iit.stages.service.AuditService;
 import tn.iit.stages.service.DeclarationAvancementService;
 import tn.iit.stages.service.EnseignantService;
 import tn.iit.stages.service.EtudiantService;
 import tn.iit.stages.service.LivrableService;
+import tn.iit.stages.service.NotificationService;
 
 @Controller
 @RequestMapping("/etudiants")
@@ -32,17 +34,23 @@ public class EtudiantMvcController {
     private final DeclarationAvancementService declarationService;
     private final LivrableService livrableService;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public EtudiantMvcController(EtudiantService etudiantService,
                                  EnseignantService enseignantService,
                                  DeclarationAvancementService declarationService,
                                  LivrableService livrableService,
-                                 CurrentUserService currentUserService) {
+                                 CurrentUserService currentUserService,
+                                 AuditService auditService,
+                                 NotificationService notificationService) {
         this.etudiantService = etudiantService;
         this.enseignantService = enseignantService;
         this.declarationService = declarationService;
         this.livrableService = livrableService;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @InitBinder
@@ -157,6 +165,14 @@ public class EtudiantMvcController {
             return "redirect:" + cible;
         }
         declarationService.add(etudiant.getStage().getId(), declaration);
+        auditService.enregistrer("AVANCEMENT", "Stage", etudiant.getStage().getId(),
+                "Declaration a " + declaration.getPourcentage() + "%");
+        Long encadrantAvancement = etudiant.getEncadrant() != null
+                ? etudiant.getEncadrant().getId() : null;
+        notificationService.notifierEnseignant(encadrantAvancement, "AVANCEMENT",
+                "Nouvel avancement",
+                etudiant.getNomComplet() + " a declare " + declaration.getPourcentage() + "%.",
+                "/enseignant/espace");
         redirectAttributes.addFlashAttribute("message", "Avancement declare avec succes.");
         return "redirect:" + cible;
     }
@@ -181,6 +197,14 @@ public class EtudiantMvcController {
             return "redirect:" + cible;
         }
         livrableService.add(etudiant.getStage().getId(), livrable);
+        auditService.enregistrer("LIVRABLE", "Stage", etudiant.getStage().getId(),
+                "Livrable: " + livrable.getTitre());
+        Long encadrantLivrable = etudiant.getEncadrant() != null
+                ? etudiant.getEncadrant().getId() : null;
+        notificationService.notifierEnseignant(encadrantLivrable, "LIVRABLE",
+                "Nouveau livrable",
+                etudiant.getNomComplet() + " a depose : " + livrable.getTitre() + ".",
+                "/enseignant/validations");
         redirectAttributes.addFlashAttribute("message", "Livrable depose avec succes.");
         return "redirect:" + cible;
     }

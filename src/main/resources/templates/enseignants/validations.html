@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Validations - Espace enseignant</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Espace enseignant</div>
+            <h1 class="page-title">Centre de validation</h1>
+            <p class="page-subtitle">Etapes et livrables de vos etudiants affectes :
+                approuvez, mettez en revue ou demandez des corrections.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/enseignant/espace}">Retour</a>
+    </div>
+
+    <!-- ================= Etapes a valider ================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Etapes de progression a valider</span>
+            <span class="badge text-bg-warning" th:text="${#lists.size(etapesAValider)}">0</span>
+        </div>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(etapesAValider)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Etudiant</th><th>Stage</th><th>Etape</th><th>Ordre</th><th>Statut</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="etape : ${etapesAValider}">
+                    <td th:text="${etape.stage.etudiant != null ? etape.stage.etudiant.nomComplet : '-'}">Etudiant</td>
+                    <td th:text="${etape.stage.sujet}">Stage</td>
+                    <td th:text="${etape.titre}">Etape</td>
+                    <td th:text="${etape.ordre}">1</td>
+                    <td><span class="badge" th:classappend="|etape-${etape.statut.name()}|" th:text="${etape.statut.label}">Statut</span></td>
+                    <td class="text-end">
+                        <form method="post"
+                              th:action="@{/stages/{id}/etapes/{eid}/valider(id=${etape.stage.id}, eid=${etape.id})}">
+                            <button class="btn btn-sm btn-success">Valider</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(etapesAValider)}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
+            <div>Toutes les etapes de vos etudiants sont validees.</div>
+        </div>
+    </div>
+
+    <!-- ================= Livrables a revoir ================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Livrables a revoir</span>
+            <span class="badge text-bg-warning" th:text="${#lists.size(livrablesARevoir)}">0</span>
+        </div>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(livrablesARevoir)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Etudiant</th><th>Stage</th><th>Livrable</th><th>Statut</th><th style="min-width:260px;">Revue</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${livrablesARevoir}">
+                    <td th:text="${l.stage.etudiant != null ? l.stage.etudiant.nomComplet : '-'}">Etudiant</td>
+                    <td th:text="${l.stage.sujet}">Stage</td>
+                    <td>
+                        <a th:if="${l.url != null and !l.url.isEmpty()}" th:href="${l.url}" target="_blank" rel="noopener" th:text="${l.titre}">Titre</a>
+                        <span th:if="${l.url == null or l.url.isEmpty()}" th:text="${l.titre}">Titre</span>
+                    </td>
+                    <td><span class="badge badge-soft" th:text="${l.statutLibelle}">Soumis</span></td>
+                    <td>
+                        <form method="post" class="d-flex flex-column gap-1"
+                              th:action="@{/stages/{id}/livrables/{lid}/review(id=${l.stage.id}, lid=${l.id})}">
+                            <div class="d-flex gap-1">
+                                <select class="form-select form-select-sm" name="statut">
+                                    <option value="EN_REVUE">En revue</option>
+                                    <option value="APPROUVE">Approuve</option>
+                                    <option value="CORRECTIONS_DEMANDEES">Corrections demandees</option>
+                                </select>
+                                <button class="btn btn-sm btn-success text-nowrap">Enregistrer</button>
+                            </div>
+                            <input class="form-control form-control-sm" type="text" name="feedback"
+                                   placeholder="Commentaire / corrections" th:value="${l.feedback}">
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(livrablesARevoir)}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
+            <div>Aucun livrable en attente de revue.</div>
+        </div>
+    </div>
+
+    <!-- ================= Historique ================= -->
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Etapes validees</span>
+                    <span class="badge text-bg-success" th:text="${#lists.size(etapesValidees)}">0</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item" th:each="etape : ${etapesValidees}">
+                        <div class="d-flex justify-content-between">
+                            <span th:text="|${etape.stage.etudiant != null ? etape.stage.etudiant.nomComplet : '-'} - ${etape.titre}|">Etape</span>
+                            <small class="text-muted" th:text="${etape.dateValidation}">date</small>
+                        </div>
+                    </li>
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(etapesValidees)}">Aucune etape validee.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Livrables approuves</span>
+                    <span class="badge text-bg-success" th:text="${#lists.size(livrablesApprouves)}">0</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item" th:each="l : ${livrablesApprouves}">
+                        <div class="d-flex justify-content-between">
+                            <span th:text="|${l.stage.etudiant != null ? l.stage.etudiant.nomComplet : '-'} - ${l.titre}|">Livrable</span>
+                            <small class="text-muted" th:text="${l.dateRevue}">date</small>
+                        </div>
+                    </li>
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(livrablesApprouves)}">Aucun livrable approuve.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="fr">
+<head>
+    <title>Reunions - Espace enseignant</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="page-header reveal-block">
+        <div>
+            <div class="page-kicker">Espace enseignant</div>
+            <h1 class="page-title">Reunions de suivi</h1>
+            <p class="page-subtitle">Planifiez, replanifiez et suivez les reunions de vos etudiants.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/enseignant/espace}">Retour</a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Planifier une reunion</div>
+        <div class="card-body">
+            <form method="post" th:action="@{/enseignant/reunions}" class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label" for="stageId">Etudiant / stage</label>
+                    <select class="form-select form-select-sm" id="stageId" name="stageId" required>
+                        <option value="">Choisir un etudiant</option>
+                        <option th:each="e : ${etudiantsAvecStage}" th:value="${e.stage.id}"
+                                th:text="|${e.nomComplet} - ${e.stage.sujet}|"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="dateReunion">Date</label>
+                    <input class="form-control form-control-sm" id="dateReunion" name="dateReunion" type="date" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="heure">Heure</label>
+                    <input class="form-control form-control-sm" id="heure" name="heure" type="time">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="objet">Objet</label>
+                    <input class="form-control form-control-sm" id="objet" name="objet" type="text" required placeholder="Point de suivi">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="lieu">Lieu</label>
+                    <input class="form-control form-control-sm" id="lieu" name="lieu" type="text" placeholder="Salle / bureau">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="lienVisio">Lien visio</label>
+                    <input class="form-control form-control-sm" id="lienVisio" name="lienVisio" type="url" placeholder="https://...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="compteRendu">Notes</label>
+                    <input class="form-control form-control-sm" id="compteRendu" name="compteRendu" type="text" placeholder="Notes">
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary btn-sm">Planifier</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Toutes les reunions</span>
+            <span class="badge badge-soft" th:text="${#lists.size(reunions)}">0</span>
+        </div>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(reunions)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Date / heure</th><th>Etudiant</th><th>Objet</th><th>Lieu / lien</th><th>Statut</th><th style="min-width:320px;">Actions</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${reunions}">
+                    <td class="small text-nowrap">
+                        <span th:text="${r.dateReunion}">date</span>
+                        <span th:if="${r.heure != null}" th:text="| ${r.heure}|"></span>
+                    </td>
+                    <td class="small" th:text="${r.stage.etudiant != null ? r.stage.etudiant.nomComplet : '-'}">Etudiant</td>
+                    <td th:text="${r.objet}">Objet</td>
+                    <td class="small">
+                        <div th:if="${r.lieu}" th:text="${r.lieu}"></div>
+                        <a th:if="${r.lienVisio != null and !r.lienVisio.isEmpty()}" th:href="${r.lienVisio}"
+                           target="_blank" rel="noopener">Lien visio</a>
+                        <span th:if="${(r.lieu == null or r.lieu.isEmpty()) and (r.lienVisio == null or r.lienVisio.isEmpty())}"
+                              class="text-muted">&mdash;</span>
+                    </td>
+                    <td><span class="badge badge-soft" th:text="${r.statutLibelle}">Planifiee</span></td>
+                    <td>
+                        <details>
+                            <summary class="small">Replanifier</summary>
+                            <form method="post" class="row g-1 mt-1"
+                                  th:action="@{/enseignant/reunions/{id}/update(id=${r.id})}">
+                                <div class="col-5"><input class="form-control form-control-sm" type="date" name="dateReunion" th:value="${r.dateReunion}" required></div>
+                                <div class="col-4"><input class="form-control form-control-sm" type="time" name="heure" th:value="${r.heure}"></div>
+                                <div class="col-3"><button class="btn btn-sm btn-outline-secondary w-100">OK</button></div>
+                                <div class="col-12"><input class="form-control form-control-sm" type="text" name="objet" th:value="${r.objet}" placeholder="Objet" required></div>
+                                <div class="col-6"><input class="form-control form-control-sm" type="text" name="lieu" th:value="${r.lieu}" placeholder="Lieu"></div>
+                                <div class="col-6"><input class="form-control form-control-sm" type="url" name="lienVisio" th:value="${r.lienVisio}" placeholder="Lien visio"></div>
+                            </form>
+                        </details>
+                        <div class="d-flex gap-1 mt-1">
+                            <form method="post" th:action="@{/enseignant/reunions/{id}/realisee(id=${r.id})}">
+                                <button class="btn btn-sm btn-outline-success">Realisee</button>
+                            </form>
+                            <form method="post" th:action="@{/enseignant/reunions/{id}/cancel(id=${r.id})}"
+                                  onsubmit="return confirm('Annuler cette reunion ?');">
+                                <button class="btn btn-sm btn-outline-danger">Annuler</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(reunions)}">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div>Aucune reunion. Planifiez la premiere ci-dessus.</div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

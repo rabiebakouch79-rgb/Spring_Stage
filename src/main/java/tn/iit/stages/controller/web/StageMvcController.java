@@ -22,13 +22,16 @@ import tn.iit.stages.model.Livrable;
 import tn.iit.stages.model.Observation;
 import tn.iit.stages.model.Reunion;
 import tn.iit.stages.model.StatutStage;
+import tn.iit.stages.model.StatutLivrable;
 import tn.iit.stages.model.Stage;
 import tn.iit.stages.model.TypeObservation;
 import tn.iit.stages.service.EnseignantService;
 import tn.iit.stages.service.EntrepriseService;
+import tn.iit.stages.service.AuditService;
 import tn.iit.stages.service.EtapeProgressionService;
 import tn.iit.stages.service.EtudiantService;
 import tn.iit.stages.service.LivrableService;
+import tn.iit.stages.service.NotificationService;
 import tn.iit.stages.service.ObservationService;
 import tn.iit.stages.service.ReunionService;
 import tn.iit.stages.service.StageService;
@@ -50,6 +53,8 @@ public class StageMvcController {
     private final EtapeProgressionService etapeService;
     private final LivrableService livrableService;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public StageMvcController(StageService stageService,
                               EntrepriseService entrepriseService,
@@ -59,7 +64,9 @@ public class StageMvcController {
                               ObservationService observationService,
                               EtapeProgressionService etapeService,
                               LivrableService livrableService,
-                              CurrentUserService currentUserService) {
+                              CurrentUserService currentUserService,
+                              AuditService auditService,
+                              NotificationService notificationService) {
         this.stageService = stageService;
         this.entrepriseService = entrepriseService;
         this.etudiantService = etudiantService;
@@ -69,6 +76,8 @@ public class StageMvcController {
         this.etapeService = etapeService;
         this.livrableService = livrableService;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -86,9 +95,8 @@ public class StageMvcController {
     public String lister(@RequestParam(required = false) StatutStage statut,
                          @RequestParam(required = false) String sujet,
                          Model model) {
-        model.addAttribute("stages", sujet != null && !sujet.isBlank()
-                ? stageService.rechercher(sujet)
-                : stageService.findByStatut(statut));
+        Long enseignantId = currentUserService.enseignantId();
+        model.addAttribute("stages", stageService.lister(enseignantId, statut, sujet));
         model.addAttribute("statuts", StatutStage.values());
         model.addAttribute("statutSelectionne", statut);
         model.addAttribute("sujet", sujet);
@@ -195,6 +203,7 @@ public class StageMvcController {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
             reunionService.add(id, reunion);
+            auditService.enregistrer("REUNION", "Stage", id, "Nouvelle reunion de suivi");
             redirectAttributes.addFlashAttribute("message", "Reunion enregistree.");
         }
         return "redirect:/stages/" + id;
@@ -221,7 +230,7 @@ public class StageMvcController {
                                      BindingResult result,
                                      @RequestParam(required = false) Long auteurId,
                                      RedirectAttributes redirectAttributes) {
-        verifierAccesStage(id);
+        Stage stage = verifierAccesStage(id);
         Long enseignantCourant = currentUserService.enseignantId();
         if (enseignantCourant != null) {
             auteurId = enseignantCourant;
@@ -230,6 +239,12 @@ public class StageMvcController {
             redirectAttributes.addFlashAttribute("error", premiereErreur(result));
         } else {
             observationService.add(id, auteurId, observation);
+            auditService.enregistrer("OBSERVATION", "Stage", id, "Observation ajoutee");
+            if (stage.getEtudiant() != null) {
+                notificationService.notifierEtudiant(stage.getEtudiant().getId(), "OBSERVATION",
+                        "Nouvelle observation", "Votre encadrant a ajoute une observation.",
+                        "/etudiant/observations");
+            }
             redirectAttributes.addFlashAttribute("message", "Observation enregistree.");
         }
         return "redirect:/stages/" + id;
@@ -255,7 +270,7 @@ public class StageMvcController {
                                @PathVariable Long etapeId,
                                @RequestParam(required = false) Long enseignantId,
                                RedirectAttributes redirectAttributes) {
-        verifierAccesStage(id);
+        Stage stage = verifierAccesStage(id);
         if (!appartientAuStage(id, etapeId, TypeSousRessource.ETAPE)) {
             redirectAttributes.addFlashAttribute("error",
                     "Cette etape n'appartient pas a ce stage.");
@@ -267,6 +282,13 @@ public class StageMvcController {
         }
         try {
             etapeService.valider(etapeId, enseignantId);
+            auditService.enregistrer("VALIDATION_ETAPE", "EtapeProgression", etapeId,
+                    "Etape validee pour le stage #" + id);
+            if (stage.getEtudiant() != null) {
+                notificationService.notifierEtudiant(stage.getEtudiant().getId(), "VALIDATION",
+                        "Etape validee", "Une etape de votre stage a ete validee.",
+                        "/etudiant/stage");
+            }
             redirectAttributes.addFlashAttribute("message", "Etape validee.");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
@@ -285,6 +307,42 @@ public class StageMvcController {
         } else {
             livrableService.add(id, livrable);
             redirectAttributes.addFlashAttribute("message", "Livrable depose.");
+        }
+        return "redirect:/stages/" + id;
+    }
+
+    /** Decision de revue d'un livrable par l'encadrant (ou un administrateur). */
+    @PostMapping("/{id}/livrables/{livrableId}/review")
+    public String revoirLivrable(@PathVariable Long id,
+                                 @PathVariable Long livrableId,
+                                 @RequestParam StatutLivrable statut,
+                                 @RequestParam(required = false) String feedback,
+                                 @RequestParam(required = false) Long enseignantId,
+                                 RedirectAttributes redirectAttributes) {
+        Stage stage = verifierAccesStage(id);
+        if (!appartientAuStage(id, livrableId, TypeSousRessource.LIVRABLE)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Ce livrable n'appartient pas a ce stage.");
+            return "redirect:/stages/" + id;
+        }
+        Long enseignantCourant = currentUserService.enseignantId();
+        if (enseignantCourant != null) {
+            enseignantId = enseignantCourant;
+        }
+        try {
+            livrableService.changerStatut(livrableId, statut, enseignantId, feedback);
+            auditService.enregistrer("REVUE_LIVRABLE", "Livrable", livrableId,
+                    "Statut: " + statut);
+            if (stage.getEtudiant() != null) {
+                String titre = statut == StatutLivrable.CORRECTIONS_DEMANDEES
+                        ? "Corrections demandees" : "Livrable revu";
+                notificationService.notifierEtudiant(stage.getEtudiant().getId(), "LIVRABLE",
+                        titre, "Nouvelle decision de revue sur un livrable.",
+                        "/etudiant/livrables");
+            }
+            redirectAttributes.addFlashAttribute("message", "Decision de revue enregistree.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/stages/" + id;
     }
@@ -322,7 +380,7 @@ public class StageMvcController {
                 .orElse(null);
     }
 
-    private enum TypeSousRessource { REUNION, ETAPE }
+    private enum TypeSousRessource { REUNION, ETAPE, LIVRABLE }
 
     /**
      * Verifie qu'une sous-ressource (reunion, etape) appartient bien au stage
@@ -337,6 +395,8 @@ public class StageMvcController {
                     .anyMatch(r -> r.getId() != null && r.getId().equals(sousRessourceId));
             case ETAPE -> etapeService.findByStage(stageId).stream()
                     .anyMatch(e -> e.getId() != null && e.getId().equals(sousRessourceId));
+            case LIVRABLE -> livrableService.findByStage(stageId).stream()
+                    .anyMatch(l -> l.getId() != null && l.getId().equals(sousRessourceId));
         };
     }
 
