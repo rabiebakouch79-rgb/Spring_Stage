@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dossier de soutenance — Gestion des stages (Spring Boot)</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#111c33; --panel2:#0b1526; --ink:#e6edf6; --muted:#9fb0c8;
+    --line:#24344f; --accent:#3b82f6; --accent2:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --chip:#1b2a45; --code:#0a1220;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:linear-gradient(180deg,#0b1220,#0f172a 40%,#0b1220);
+    color:var(--ink);
+    font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  a{color:#8ab4ff; text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace; font-size:.92em}
+  code{background:var(--code); border:1px solid var(--line); padding:.12em .4em; border-radius:6px; color:#b9e0ff}
+  pre{background:var(--code); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow:auto}
+  pre code{background:none;border:0;padding:0;color:#cfe6ff}
+
+  .layout{display:grid; grid-template-columns:290px 1fr; min-height:100vh}
+  @media (max-width:980px){ .layout{grid-template-columns:1fr} .toc{position:static!important;height:auto!important} }
+
+  .toc{
+    position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+    padding:22px 18px; background:var(--panel2); border-right:1px solid var(--line);
+  }
+  .toc h2{font-size:.85rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 10px}
+  .toc ol{list-style:none; margin:0; padding:0; counter-reset:item}
+  .toc li{margin:2px 0}
+  .toc a{display:block; padding:7px 10px; border-radius:8px; color:var(--muted); font-size:.92rem; border:1px solid transparent}
+  .toc a:hover{background:var(--panel); color:var(--ink); border-color:var(--line); text-decoration:none}
+  .toc .brand{font-weight:800; color:var(--ink); font-size:1.02rem; margin:0 0 4px}
+  .toc .sub{color:var(--muted); font-size:.8rem; margin:0 0 18px}
+  .toc .btn{display:inline-block; margin:4px 4px 0 0; padding:6px 10px; font-size:.8rem; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer}
+  .toc .btn:hover{border-color:var(--accent)}
+
+  main{padding:34px clamp(16px,4vw,54px) 90px; max-width:1150px; margin:0 auto; width:100%}
+
+  .hero{
+    background:radial-gradient(1200px 400px at 10% -20%, rgba(59,130,246,.25), transparent),
+               radial-gradient(800px 300px at 100% 0%, rgba(34,197,94,.14), transparent),
+               var(--panel);
+    border:1px solid var(--line); border-radius:20px; padding:30px 30px 26px; box-shadow:var(--shadow);
+  }
+  .hero .tag{display:inline-block; font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:#9cc2ff; background:#16233c; border:1px solid #274064; padding:5px 10px; border-radius:999px}
+  .hero h1{margin:14px 0 6px; font-size:clamp(1.6rem,3.4vw,2.4rem); line-height:1.15}
+  .hero p{margin:6px 0 0; color:var(--muted); max-width:70ch}
+  .hero .meta{margin-top:16px; display:flex; flex-wrap:wrap; gap:8px}
+  .chip{background:var(--chip); border:1px solid var(--line); color:#cfe0f7; padding:5px 10px; border-radius:999px; font-size:.8rem}
+
+  section{margin-top:40px; scroll-margin-top:18px}
+  section > h2{
+    font-size:1.35rem; margin:0 0 6px; padding-bottom:10px; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:10px;
+  }
+  section > h2 .num{font-size:.8rem; color:#0b1220; background:var(--accent); border-radius:8px; padding:2px 9px; font-weight:800}
+  .lead{color:var(--muted); margin:.2em 0 1.2em}
+
+  .grid{display:grid; gap:14px}
+  .grid.c2{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  .grid.c4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:820px){ .grid.c2,.grid.c3,.grid.c4{grid-template-columns:1fr} }
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+  .card h3{margin:.1em 0 .5em; font-size:1.02rem}
+  .card.pass{border-left:4px solid var(--accent2)}
+  .card.info{border-left:4px solid var(--accent)}
+  .card.warn{border-left:4px solid var(--warn)}
+  .card.bad{border-left:4px solid var(--bad)}
+
+  .kpi{display:flex; flex-direction:column; gap:2px}
+  .kpi .n{font-size:1.7rem; font-weight:800; color:#fff}
+  .kpi .l{font-size:.82rem; color:var(--muted)}
+
+  table{width:100%; border-collapse:collapse; margin:.4em 0 1em; font-size:.93rem}
+  th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
+  th{background:#15233b; color:#cfe0f7; font-weight:700}
+  td code{white-space:nowrap}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+
+  .badge{display:inline-block; padding:1px 8px; border-radius:999px; font-size:.74rem; font-weight:700; border:1px solid transparent; white-space:nowrap}
+  .b-ok{background:rgba(34,197,94,.16); color:#7ee2a8; border-color:rgba(34,197,94,.35)}
+  .b-part{background:rgba(245,158,11,.16); color:#ffd08a; border-color:rgba(245,158,11,.35)}
+  .b-no{background:rgba(239,68,68,.16); color:#ff9b9b; border-color:rgba(239,68,68,.35)}
+  .b-new{background:rgba(59,130,246,.16); color:#a9c8ff; border-color:rgba(59,130,246,.35)}
+
+  /* Architecture flow */
+  .flow{display:flex; flex-direction:column; gap:0; align-items:stretch}
+  .layer{border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:var(--panel); display:flex; justify-content:space-between; gap:12px; align-items:center}
+  .layer .t{font-weight:700}
+  .layer .d{color:var(--muted); font-size:.86rem; text-align:right}
+  .arrow{align-self:center; color:var(--muted); font-size:1.2rem; line-height:1; padding:6px}
+  .layer.web{border-left:4px solid #3b82f6}
+  .layer.rest{border-left:4px solid #8b5cf6}
+  .layer.svc{border-left:4px solid #22c55e}
+  .layer.repo{border-left:4px solid #f59e0b}
+  .layer.dom{border-left:4px solid #06b6d4}
+  .layer.db{border-left:4px solid #ef4444}
+
+  .flow2{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .flow2 .box{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:.85rem}
+  .flow2 .sep{color:var(--muted)}
+
+  .qa-tools{display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 16px}
+  .qa-tools input{
+    flex:1; min-width:240px; background:var(--panel2); border:1px solid var(--line); color:var(--ink);
+    border-radius:10px; padding:11px 14px; font-size:.95rem;
+  }
+  .qa-tools input:focus{outline:2px solid var(--accent); border-color:transparent}
+  .qa-tools button{background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; font-size:.9rem}
+  .qa-tools button:hover{border-color:var(--accent)}
+
+  details.qa{background:var(--panel); border:1px solid var(--line); border-radius:12px; margin:8px 0; overflow:hidden}
+  details.qa[open]{border-color:#2f4a72}
+  details.qa > summary{
+    cursor:pointer; padding:13px 16px; font-weight:600; list-style:none;
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  details.qa > summary::-webkit-details-marker{display:none}
+  details.qa > summary::before{content:"▶"; color:var(--accent); font-size:.7rem; margin-top:.45em; transition:transform .15s}
+  details.qa[open] > summary::before{transform:rotate(90deg)}
+  details.qa .a{padding:0 16px 16px 40px; color:#d6e2f2}
+  details.qa .a p{margin:.5em 0}
+  details.qa .tagq{font-size:.72rem; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; margin-left:auto; white-space:nowrap}
+
+  .callout{border-radius:12px; padding:14px 16px; margin:12px 0; border:1px solid var(--line); background:var(--panel)}
+  .callout.warn{background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.35)}
+  .callout.bad{background:rgba(239,68,68,.08); border-color:rgba(239,68,68,.35)}
+  .callout.ok{background:rgba(34,197,94,.08); border-color:rgba(34,197,94,.35)}
+  .callout b{color:#fff}
+
+  ul.tight{margin:.3em 0 .8em; padding-left:1.2em}
+  ul.tight li{margin:.28em 0}
+  .muted{color:var(--muted)}
+  .small{font-size:.86rem}
+  .two-col{column-gap:32px}
+  .foot{margin-top:60px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem}
+
+  @media print{
+    body{background:#fff;color:#111}
+    .layout{display:block}
+    .toc{display:none}
+    main{max-width:none;padding:0}
+    .hero,.card,details.qa,table,.callout,pre{box-shadow:none}
+    .hero{background:#f5f8ff;border-color:#ccd}
+    .hero .tag{background:#e8efff;color:#234}
+    a{color:#114}
+    section{page-break-inside:auto}
+    section>h2 .num{background:#114;color:#fff}
+    th{background:#eef2fb;color:#111}
+    code{background:#f2f4f8;color:#123;border-color:#dde}
+    pre{background:#f7f9fc;border-color:#dde}
+    pre code{color:#123}
+    details.qa{background:#fff;border-color:#dde}
+    details.qa .a{color:#222}
+    details.qa > summary{color:#111}
+    .chip,.badge,.tagq{border-color:#ccd}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="toc">
+    <div class="brand">Dossier de soutenance</div>
+    <div class="sub">Gestion des stages — Spring Boot<br>IIT · A.U. 2026/2027</div>
+    <div>
+      <button class="btn" onclick="window.print()">Imprimer / PDF</button>
+      <a class="btn" href="#questions" onclick="setTimeout(()=>document.getElementById('qa-search').focus(),300)">Aller aux questions</a>
+    </div>
+    <br>
+    <h2>Sommaire</h2>
+    <ol>
+      <li><a href="#fiche">1. Fiche express</a></li>
+      <li><a href="#presentation">2. Présentation &amp; objectifs</a></li>
+      <li><a href="#acteurs">3. Acteurs &amp; cas d'utilisation</a></li>
+      <li><a href="#fonctionnalites">4. Fonctionnalités par rôle</a></li>
+      <li><a href="#architecture">5. Architecture en couches</a></li>
+      <li><a href="#modele">6. Modèle de données</a></li>
+      <li><a href="#stack">7. Stack technique &amp; justification</a></li>
+      <li><a href="#securite">8. Sécurité</a></li>
+      <li><a href="#methode">9. Méthodologie de travail</a></li>
+      <li><a href="#tests">10. Tests &amp; qualité</a></li>
+      <li><a href="#deploiement">11. Déploiement &amp; CI</a></li>
+      <li><a href="#api">12. API REST</a></li>
+      <li><a href="#structure">13. Structure du code</a></li>
+      <li><a href="#demo">14. Données &amp; comptes de démo</a></li>
+      <li><a href="#limites">15. Limites &amp; perspectives</a></li>
+      <li><a href="#questions">16. Questions probables du professeur</a></li>
+      <li><a href="#annexe">17. Annexes (commandes, glossaire)</a></li>
+    </ol>
+  </aside>
+
+  <!-- ===================== CONTENT ===================== -->
+  <main>
+
+    <!-- HERO -->
+    <header class="hero">
+      <span class="tag">Mini-projet · Framework Spring · IIT</span>
+      <h1>Gestion des stages et du suivi des étudiants</h1>
+      <p>Application <b>Spring Boot 3.5.5 / Java 21</b> de gestion des stages universitaires : étudiants, enseignants encadrants, entreprises d'accueil et suivi complet (réunions, observations, étapes, livrables, avancement), avec deux interfaces — <b>SSR</b> (Spring MVC + Thymeleaf) et <b>CSR</b> (API REST + JavaScript <code>fetch</code>) — et une sécurité par sessions/rôles.</p>
+      <div class="meta">
+        <span class="chip">Java 21</span>
+        <span class="chip">Spring Boot 3.5.5</span>
+        <span class="chip">Spring MVC · Thymeleaf</span>
+        <span class="chip">Spring Data JPA · Hibernate</span>
+        <span class="chip">Spring Security</span>
+        <span class="chip">MySQL / MariaDB</span>
+        <span class="chip">Bootstrap 5 · Chart.js</span>
+        <span class="chip">JUnit 5 · Mockito · MockMvc</span>
+        <span class="chip">Docker · GitHub Actions</span>
+      </div>
+      <p class="small muted" style="margin-top:14px">Document généré à partir du code source réel (branche <code>release-2612</code>), version du 2026-12-27. Voir les limites au §15 (honnêteté sur ce qui n'est pas terminé).</p>
+    </header>
+
+    <!-- 1. FICHE EXPRESS -->
+    <section id="fiche">
+      <h2><span class="num">1</span> Fiche express</h2>
+      <p class="lead">Les chiffres et repères à retenir pour la soutenance.</p>
+      <div class="grid c4">
+        <div class="card kpi info"><span class="n">3</span><span class="l">rôles : ADMIN, ENSEIGNANT, ÉTUDIANT</span></div>
+        <div class="card kpi info"><span class="n">2</span><span class="l">interfaces : SSR (Thymeleaf) + CSR (REST)</span></div>
+        <div class="card kpi pass"><span class="n">84</span><span class="l">tests automatisés, 0 échec (23 classes)</span></div>
+        <div class="card kpi info"><span class="n">12</span><span class="l">entités persistantes + 1 classe mère</span></div>
+        <div class="card kpi info"><span class="n">6</span><span class="l">énumérations métier (statuts, types)</span></div>
+        <div class="card kpi info"><span class="n">10</span><span class="l">contrôleurs REST · 14 contrôleurs MVC</span></div>
+        <div class="card kpi info"><span class="n">30+</span><span class="l">vues Thymeleaf (layout dialect)</span></div>
+        <div class="card kpi pass"><span class="n">100%</span><span class="l">mots de passe hachés BCrypt</span></div>
+      </div>
+
+      <div class="grid c2" style="margin-top:14px">
+        <div class="card">
+          <h3>Ce que fait l'application</h3>
+          <ul class="tight">
+            <li>CRUD étudiants, enseignants, entreprises, stages.</li>
+            <li>Affectation encadrant ↔ étudiant, suivi de charge.</li>
+            <li>Réunions de suivi (planifier / replanifier / annuler / réalisée).</li>
+            <li>Observations &amp; recommandations de l'encadrant.</li>
+            <li>Étapes de progression validées par l'encadrant.</li>
+            <li>Livrables avec cycle de revue (statut, relecteur, feedback).</li>
+            <li>Déclarations d'avancement (0–100 %) et historique.</li>
+            <li>Notifications applicatives + journal d'audit.</li>
+            <li>Tableaux de bord analytiques (KPI + graphiques Chart.js).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Points forts à mettre en avant</h3>
+          <ul class="tight">
+            <li><b>Architecture en couches</b> stricte (controller → service → repository → model).</li>
+            <li><b>Double interface</b> SSR + CSR sur le même modèle métier.</li>
+            <li><b>Sécurité</b> : sessions, rôles, BCrypt, CSRF, contrôle de périmètre + anti-IDOR.</li>
+            <li><b>Qualité</b> : 84 tests (unitaires, slices, intégration, sécurité).</li>
+            <li><b>Durcissement</b> issu d'un audit réel (bugs trouvés et corrigés, cf. §10).</li>
+            <li><b>Déploiement</b> reproductible (JAR exécutable, Docker Compose, CI).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PRESENTATION -->
+    <section id="presentation">
+      <h2><span class="num">2</span> Présentation &amp; objectifs</h2>
+      <p class="lead">Contexte, problème et réponse apportée.</p>
+      <p>Dans une université, le suivi des stages est souvent dispersé (emails, fichiers, tableurs). L'objectif du mini-projet est de centraliser tout le cycle de vie d'un stage : <b>qui encadre qui</b>, <b>où en est le stagiaire</b>, <b>quelles réunions et observations</b>, <b>quels livrables</b>, <b>quel avancement</b> — avec trois espaces distincts et une traçabilité des actions.</p>
+      <div class="grid c3">
+        <div class="card info"><h3>Objectif fonctionnel</h3><p class="small muted">Gérer étudiants, enseignants, entreprises et stages, puis assurer un suivi structuré (réunions, observations, étapes, livrables, avancement).</p></div>
+        <div class="card info"><h3>Objectif technique</h3><p class="small muted">Démontrer la maîtrise de Spring Boot : MVC/Thymeleaf (SSR), REST (CSR), JPA/Hibernate, Spring Security, validation, tests, Docker.</p></div>
+        <div class="card info"><h3>Objectif qualité</h3><p class="small muted">Code en couches, contrats DTO, erreurs normalisées (RFC 7807), 84 tests, sécurité vérifiée (périmètres, CSRF, IDOR).</p></div>
+      </div>
+    </section>
+
+    <!-- 3. ACTEURS -->
+    <section id="acteurs">
+      <h2><span class="num">3</span> Acteurs &amp; cas d'utilisation</h2>
+      <p class="lead">Trois acteurs, chacun avec un périmètre strictement borné côté serveur.</p>
+      <div class="grid c3">
+        <div class="card">
+          <h3>Administrateur pédagogique</h3>
+          <ul class="tight small">
+            <li>CRUD étudiants / enseignants / entreprises</li>
+            <li>Affecter / réaffecter un encadrant (centre d'affectation)</li>
+            <li>Consulter stages, statistiques, analytique</li>
+            <li>Journal d'audit (lecture seule)</li>
+            <li>Accès à l'interface CSR + API REST</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Enseignant encadrant</h3>
+          <ul class="tight small">
+            <li>Voir uniquement ses étudiants affectés</li>
+            <li>Planifier / suivre / annuler les réunions</li>
+            <li>Ajouter observations &amp; recommandations</li>
+            <li>Valider les étapes de progression</li>
+            <li>Revoir les livrables (approuver / corrections)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Étudiant stagiaire</h3>
+          <ul class="tight small">
+            <li>Consulter les infos de son stage</li>
+            <li>Déclarer son avancement (0–100 %)</li>
+            <li>Déposer des livrables (titre, lien, description)</li>
+            <li>Consulter observations et retours</li>
+            <li>Recevoir des notifications</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout ok"><b>Règle transverse :</b> chaque requête est filtrée par le périmètre de l'utilisateur connecté (rôle + appartenance). Un enseignant ne voit pas les stages d'un autre, un étudiant ne voit que sa fiche (vérifié par tests + navigateur).</div>
+    </section>
+
+    <!-- 4. FONCTIONNALITES -->
+    <section id="fonctionnalites">
+      <h2><span class="num">4</span> Fonctionnalités par rôle</h2>
+      <p class="lead">Couverture du cahier des charges, avec les routes associées.</p>
+
+      <h3 style="margin-top:18px">Administrateur</h3>
+      <table>
+        <thead><tr><th>Fonction</th><th>Route / point d'entrée</th><th>État</th></tr></thead>
+        <tbody>
+          <tr><td>Gérer les étudiants (CRUD + recherche)</td><td><code>/etudiants</code>, <code>/api/etudiants</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Gérer les enseignants</td><td><code>/enseignants</code>, <code>/api/enseignants</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Gérer les entreprises</td><td><code>/entreprises</code>, <code>/api/entreprises</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Affecter un encadrant</td><td><code>/admin/assignments</code>, <code>PUT /api/etudiants/{id}/encadrant/{eid}</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Consulter stages + statistiques</td><td><code>/stages</code>, <code>/admin</code>, <code>/admin/analytics</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Journal d'audit</td><td><code>/admin/activities</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Rapports + export CSV</td><td>—</td><td><span class="badge b-no">Non fait</span></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Enseignant</h3>
+      <table>
+        <thead><tr><th>Fonction</th><th>Route / point d'entrée</th><th>État</th></tr></thead>
+        <tbody>
+          <tr><td>Voir ses étudiants affectés</td><td><code>/enseignant/espace</code>, <code>/enseignant/analytics</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Gérer les réunions</td><td><code>/enseignant/reunions</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Observations &amp; recommandations</td><td><code>/stages/{id}</code>, <code>/api/observations</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Valider les étapes</td><td><code>/enseignant/validations</code>, <code>PUT /api/etapes/{id}/valider</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Revoir les livrables</td><td><code>POST /stages/{id}/livrables/{lid}/review</code></td><td><span class="badge b-new">Nouveau</span></td></tr>
+          <tr><td>Liste des stages (scopée)</td><td><code>/stages</code> (uniquement ses étudiants)</td><td><span class="badge b-new">Corrigé audit</span></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Étudiant</h3>
+      <table>
+        <thead><tr><th>Fonction</th><th>Route / point d'entrée</th><th>État</th></tr></thead>
+        <tbody>
+          <tr><td>Espace personnel (frise, historique)</td><td><code>/etudiant/espace</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Infos de son stage</td><td><code>/etudiant/stage</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Déclarer l'avancement</td><td><code>/etudiant/avancement</code>, <code>POST /api/avancements</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Déposer / consulter les livrables</td><td><code>/etudiant/livrables</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Observations de l'encadrant</td><td><code>/etudiant/observations</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          <tr><td>Notifications</td><td><code>/notifications</code></td><td><span class="badge b-new">Nouveau</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 5. ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="num">5</span> Architecture en couches</h2>
+      <p class="lead">Un flux unidirectionnel : la présentation appelle le métier, le métier appelle la persistance, le domaine ne connaît pas le web.</p>
+
+      <div class="flow">
+        <div class="layer web"><span class="t">Présentation SSR</span><span class="d">controller.web + templates/ (Thymeleaf)</span></div>
+        <div class="arrow">▼</div>
+        <div class="layer rest"><span class="t">Présentation REST</span><span class="d">controller.rest + dto (records) + static/csr</span></div>
+        <div class="arrow">▼</div>
+        <div class="layer svc"><span class="t">Métier (services)</span><span class="d">service + service.impl · @Transactional · règles</span></div>
+        <div class="arrow">▼</div>
+        <div class="layer repo"><span class="t">Persistance</span><span class="d">repository · Spring Data JPA</span></div>
+        <div class="arrow">▼</div>
+        <div class="layer dom"><span class="t">Domaine</span><span class="d">model · entités JPA + énumérations</span></div>
+        <div class="arrow">▼</div>
+        <div class="layer db"><span class="t">Base de données</span><span class="d">MySQL / MariaDB (Hibernate)</span></div>
+      </div>
+
+      <div class="grid c2" style="margin-top:18px">
+        <div class="card">
+          <h3>Flux SSR (ex. valider une étape)</h3>
+          <div class="flow2 small">
+            <span class="box">Navigateur</span><span class="sep">→</span>
+            <span class="box">StageMvcController</span><span class="sep">→</span>
+            <span class="box">EtapeProgressionService</span><span class="sep">→</span>
+            <span class="box">Repository</span><span class="sep">→</span>
+            <span class="box">MySQL</span>
+          </div>
+          <p class="small muted">Puis modèle → vue Thymeleaf → HTML + message flash.</p>
+        </div>
+        <div class="card">
+          <h3>Flux CSR (ex. charger les statistiques)</h3>
+          <div class="flow2 small">
+            <span class="box">dashboard.js</span><span class="sep">→</span>
+            <span class="box">GET /api/statistiques</span><span class="sep">→</span>
+            <span class="box">StatistiqueRestController</span><span class="sep">→</span>
+            <span class="box">StatistiquesService</span><span class="sep">→</span>
+            <span class="box">DB</span>
+          </div>
+          <p class="small muted">Réponse JSON (DTO) → rendu des KPI + graphiques Chart.js.</p>
+        </div>
+      </div>
+
+      <div class="callout"><b>Pourquoi une couche service systématique ?</b> Les contrôleurs ne touchent jamais les repositories : les règles métier, les transactions et les contrôles d'accès sont centralisés et testables (Mockito injecte les dépendances).</div>
+    </section>
+
+    <!-- 6. MODELE -->
+    <section id="modele">
+      <h2><span class="num">6</span> Modèle de données</h2>
+      <p class="lead">12 entités persistantes, une classe mère <code>@MappedSuperclass</code> et 6 énumérations.</p>
+
+      <table>
+        <thead><tr><th>Relation</th><th>Implémentation JPA</th><th>Règle</th></tr></thead>
+        <tbody>
+          <tr><td><code>Etudiant</code> / <code>Enseignant</code> héritent de <code>Personne</code></td><td><code>@MappedSuperclass</code></td><td>Colonnes communes (nom, prénom, email, téléphone)</td></tr>
+          <tr><td><code>Entreprise</code> 1—N <code>Stage</code></td><td><code>@ManyToOne</code> côté Stage</td><td>Suppression entreprise bloquée si stages liés</td></tr>
+          <tr><td><code>Etudiant</code> 1—1 <code>Stage</code></td><td><code>@OneToOne</code> + <code>etudiant_id</code> unique</td><td>Un étudiant = au plus un stage</td></tr>
+          <tr><td><code>Enseignant</code> 1—N <code>Etudiant</code> (encadrant)</td><td><code>@ManyToOne</code> côté Etudiant</td><td>Encadrant optionnel (étudiant sans encadrant possible)</td></tr>
+          <tr><td><code>Stage</code> 1—N <code>Reunion</code>, <code>Observation</code>, <code>EtapeProgression</code>, <code>Livrable</code>, <code>DeclarationAvancement</code></td><td><code>@OneToMany(cascade=ALL, orphanRemoval=true)</code> + <code>@OrderBy</code></td><td>Cycle de vie porté par le stage</td></tr>
+          <tr><td><code>Utilisateur</code> → profil</td><td>Lien 1—0..1 vers Etudiant/Enseignant</td><td>Compte de connexion (email, BCrypt, rôle)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="grid c2">
+        <div class="card">
+          <h3>Entités &amp; champs clés</h3>
+          <ul class="tight small two-col">
+            <li><b>Personne</b> : id, nom, prénom, email, téléphone</li>
+            <li><b>Etudiant</b> : numéro, filière, niveau, encadrant, stage</li>
+            <li><b>Enseignant</b> : grade, spécialité, étudiants encadrés</li>
+            <li><b>Entreprise</b> : raison sociale, secteur, contact, adresse</li>
+            <li><b>Stage</b> : sujet, dates, statut, entreprise, étudiant</li>
+            <li><b>EtapeProgression</b> : titre, ordre, statut, date validation, validée par</li>
+            <li><b>Reunion</b> : date, objet, compte rendu + <b>heure, lieu, lienVisio, statut</b></li>
+            <li><b>Observation</b> : date, contenu, type, auteur</li>
+            <li><b>Livrable</b> : titre, url, date dépôt + <b>statut, revuPar, dateRevue, feedback</b></li>
+            <li><b>DeclarationAvancement</b> : date, pourcentage, commentaire</li>
+            <li><b>Utilisateur</b> : email, mot de passe (BCrypt), rôle, actif</li>
+            <li><b>Notification</b> : destinataire, type, titre, message, lien, lu, date</li>
+            <li><b>AuditEvent</b> : horodatage, auteur, action, entité, entitéId, description</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Énumérations (statuts)</h3>
+          <ul class="tight small">
+            <li><b>Role</b> : ADMIN, ENSEIGNANT, ETUDIANT</li>
+            <li><b>StatutStage</b> : EN_ATTENTE, EN_COURS, TERMINE, VALIDE</li>
+            <li><b>StatutEtape</b> : A_FAIRE, EN_COURS, VALIDEE</li>
+            <li><b>StatutLivrable</b> : SOUMIS → EN_REVUE → APPROUVE / CORRECTIONS_DEMANDEES</li>
+            <li><b>StatutReunion</b> : PLANIFIEE, REALISEE, ANNULEE</li>
+            <li><b>TypeObservation</b> : OBSERVATION, RECOMMANDATION</li>
+          </ul>
+          <p class="small muted">Les énumérations portent un <code>label</code> lisible pour l'UI, tout en gardant une valeur stable en base.</p>
+        </div>
+      </div>
+
+      <h3>Cycle de revue d'un livrable</h3>
+      <pre><code>SOUMIS ──▶ EN_REVUE ──▶ APPROUVE
+                   └────▶ CORRECTIONS_DEMANDEES ──▶ (resoumission) SOUMIS</code></pre>
+    </section>
+
+    <!-- 7. STACK -->
+    <section id="stack">
+      <h2><span class="num">7</span> Stack technique &amp; justification</h2>
+      <p class="lead">Chaque brique et <em>pourquoi</em> elle est utilisée (question fréquente du jury).</p>
+      <table>
+        <thead><tr><th>Domaine</th><th>Technologie / version</th><th>Rôle</th><th>Pourquoi ce choix</th></tr></thead>
+        <tbody>
+          <tr><td>Langage</td><td>Java 21 (LTS)</td><td>Développement</td><td>LTS, requis par Spring Boot 3.x, impose le JDK 21</td></tr>
+          <tr><td>Build</td><td>Maven 3.9+</td><td>Dépendances, packaging</td><td>Standard JEE, installé/configure comme en cours</td></tr>
+          <tr><td>Framework</td><td>Spring Boot 3.5.5</td><td>Socle applicatif</td><td>Convention over configuration, serveur embarqué, starters</td></tr>
+          <tr><td>Conteneur IoC</td><td>Spring Framework (BOM)</td><td>Injection de dépendances</td><td>Faible couplage, testabilité</td></tr>
+          <tr><td>Web SSR</td><td>Spring MVC</td><td>Contrôleurs, formulaires</td><td>Un seul framework pour SSR et REST</td></tr>
+          <tr><td>Templates</td><td>Thymeleaf 3.1 + Layout Dialect</td><td>Rendu HTML serveur</td><td>HTML naturel, échappement XSS par défaut, layout réutilisable</td></tr>
+          <tr><td>Persistance</td><td>Spring Data JPA + Hibernate</td><td>ORM, repositories</td><td>Moins de code DAO, requêtes typées dérivées</td></tr>
+          <tr><td>Base</td><td>MariaDB 10.4 (XAMPP) / MySQL 8.4 (Docker)</td><td>Données</td><td>Base du module (XAMPP/phpMyAdmin), MySQL en conteneur</td></tr>
+          <tr><td>Drivers JDBC</td><td>MariaDB Connector/J (local/test) + MySQL Connector/J (Docker)</td><td>Connexion</td><td>Corrige un bug réel avec le serveur MariaDB (cf. §10)</td></tr>
+          <tr><td>Validation</td><td>Jakarta Bean Validation / Hibernate Validator</td><td>Contraintes</td><td>Déclaratif, double protection client + serveur</td></tr>
+          <tr><td>JSON</td><td>Jackson + ProblemDetail</td><td>Contrats REST</td><td>DTO stables, erreurs RFC 7807</td></tr>
+          <tr><td>Serveur</td><td>Tomcat embarqué</td><td>HTTP</td><td>Aucun serveur externe à déployer</td></tr>
+          <tr><td>UI</td><td>Bootstrap 5.3.3 + CSS + Chart.js 4</td><td>Interface &amp; graphiques</td><td>Responsive sans toolchain front-end</td></tr>
+          <tr><td>CSR</td><td>JavaScript ES6 <code>fetch</code></td><td>Appels API</td><td>Démontre REST sans Node.js/build front</td></tr>
+          <tr><td>Tests</td><td>JUnit 5, AssertJ, Mockito, MockMvc</td><td>Qualité</td><td>Verrouille règles et contrats HTTP</td></tr>
+          <tr><td>Conteneurs</td><td>Docker, Docker Compose</td><td>Déploiement</td><td>Environnement reproductible, une commande</td></tr>
+          <tr><td>CI</td><td>GitHub Actions</td><td>Automatisation</td><td>Tests + packaging à chaque push/PR</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>« Géré par le BOM »</b> : la version des starters est alignée par <code>spring-boot-starter-parent</code> ; on ne fixe pas de versions au hasard dans le <code>pom.xml</code>.</div>
+    </section>
+
+    <!-- 8. SECURITE -->
+    <section id="securite">
+      <h2><span class="num">8</span> Sécurité</h2>
+      <p class="lead">Spring Security « stateful » : session + formulaire + rôles + CSRF + contrôle de périmètre.</p>
+
+      <div class="grid c2">
+        <div class="card pass">
+          <h3>Mécanismes en place</h3>
+          <ul class="tight small">
+            <li><b>Authentification par session</b> (form login <code>/login</code>).</li>
+            <li><b>BCrypt</b> pour hacher les mots de passe (<code>BCryptPasswordEncoder</code>).</li>
+            <li><b>Rôles</b> ADMIN / ENSEIGNANT / ETUDIANT via <code>authorizeHttpRequests</code>.</li>
+            <li><b>Redirection par rôle</b> après connexion (success handler).</li>
+            <li><b>CSRF</b> actif : cookie <code>XSRF-TOKEN</code> + en-tête <code>X-XSRF-TOKEN</code> pour fetch.</li>
+            <li><b>Inscription publique</b> limitée à ETUDIANT/ENSEIGNANT (jamais ADMIN).</li>
+            <li><b>@EnableMethodSecurity</b> pour sécuriser au niveau méthode si besoin.</li>
+          </ul>
+        </div>
+        <div class="card warn">
+          <h3>Contrôles anti-fuite (audit)</h3>
+          <ul class="tight small">
+            <li><b>IDOR corrigé</b> : suppression de réunion / validation d'étape vérifie que la sous-ressource appartient bien au stage (méthode <code>appartientAuStage</code>).</li>
+            <li><b>Périmètre enseignant</b> : <code>/stages</code> n'affiche que les stages de ses étudiants (<code>lister(enseignantId,…)</code>).</li>
+            <li><b>Périmètre étudiant</b> : accès à sa seule fiche (<code>verifierAccesEtudiant</code>).</li>
+            <li><b>Stats scopées</b> : les endpoints par rôle vérifient l'identité côté serveur.</li>
+            <li><b>Notifications</b> : lecture/marquage réservés au propriétaire (par email).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Extrait de la chaîne de filtres (simplifié)</h3>
+      <pre><code>http.authorizeHttpRequests(auth -&gt; auth
+     .requestMatchers("/", "/login", "/register", "/error", "/css/**").permitAll()
+     .requestMatchers("/api/statistiques/enseignant").hasAnyRole("ADMIN","ENSEIGNANT")
+     .requestMatchers("/api/statistiques/etudiant").hasAnyRole("ADMIN","ETUDIANT")
+     .requestMatchers("/api/**", "/admin/**", "/csr/**").hasRole("ADMIN")
+     .requestMatchers("/enseignant/**").hasAnyRole("ADMIN","ENSEIGNANT")
+     .requestMatchers("/etudiant/**").hasAnyRole("ADMIN","ETUDIANT")
+     .anyRequest().authenticated())
+   .formLogin(f -&gt; f.loginPage("/login").successHandler(successHandler()))
+   .csrf(c -&gt; c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));</code></pre>
+      <p class="small muted">Note : <code>hasRole("ADMIN")</code> attend l'autorité <code>ROLE_ADMIN</code> ; <code>hasAnyRole(...)</code> ajoute automatiquement le préfixe <code>ROLE_</code>.</p>
+    </section>
+
+    <!-- 9. METHODE -->
+    <section id="methode">
+      <h2><span class="num">9</span> Méthodologie de travail</h2>
+      <p class="lead">Une démarche itérative, pilotée par les exigences puis par un audit qualité.</p>
+
+      <div class="grid c2">
+        <div class="card">
+          <h3>Démarche (inspirée de Scrum, sprints courts)</h3>
+          <ol class="tight small">
+            <li><b>Analyse du cahier des charges</b> : identification des 3 acteurs et des exigences fonctionnelles/techniques.</li>
+            <li><b>Conception</b> : architecture en couches, modèle de domaine et relations, contrats DTO.</li>
+            <li><b>Implémentation incrémentale</b> par « tranches verticales » : CRUD → authentification → tableaux de bord → workflows (livrables, réunions, notifications, audit).</li>
+            <li><b>Tests continus</b> à chaque incrément (unitaires, slices MVC, intégration, sécurité).</li>
+            <li><b>Audit &amp; durcissement</b> : revue de code, correction de bugs, sécurisation (IDOR, périmètres).</li>
+            <li><b>Documentation &amp; livraison</b> : README, rapports, CI, Docker, workflow Git.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Outils &amp; pratiques</h3>
+          <ul class="tight small">
+            <li><b>Maven</b> : cycle de vie standard (compile → test → package).</li>
+            <li><b>Git/GitHub</b> : branches par fonctionnalité, commits descriptifs, Pull Requests, revue.</li>
+            <li><b>Tests</b> : pyramide (unitaires majoritaires, intégration ciblée).</li>
+            <li><b>Validation navigateur</b> : parcours réels admin/enseignant/étudiant sur une instance live.</li>
+            <li><b>Documentation vivante</b> : audits, rapport de tests, matrice de pages, architecture.</li>
+          </ul>
+          <p class="small muted">Le projet a été conduit en mode « audit-driven » : chaque passe produit des correctifs tracés (bug report) et des tests de non-régression.</p>
+        </div>
+      </div>
+
+      <h3>Répartition logique du travail (3 membres, indicative)</h3>
+      <table>
+        <thead><tr><th>Pôle</th><th>Périmètre</th><th>Packages</th></tr></thead>
+        <tbody>
+          <tr><td>SSR</td><td>Vues Thymeleaf, formulaires, navigation</td><td><code>templates/</code>, <code>controller.web</code></td></tr>
+          <tr><td>REST / CSR</td><td>API REST, DTO, page JavaScript</td><td><code>controller.rest</code>, <code>dto</code>, <code>static/csr</code></td></tr>
+          <tr><td>Métier / persistance</td><td>Entités, services, repositories, Docker, tests</td><td><code>model</code>, <code>repository</code>, <code>service</code>, <code>config</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 10. TESTS -->
+    <section id="tests">
+      <h2><span class="num">10</span> Tests &amp; qualité</h2>
+      <p class="lead"><b>84 tests, 0 échec, 0 erreur</b> — <code>mvn clean verify</code> → BUILD SUCCESS, JAR exécutable produit (~70 Mo).</p>
+
+      <div class="grid c3">
+        <div class="card"><h3>Pyramide de tests</h3><ul class="tight small"><li>Unitaires (Mockito) : services</li><li>Slices : <code>@WebMvcTest</code> (REST), <code>@DataJpaTest</code> (repos)</li><li>Intégration : <code>@SpringBootTest</code> + MockMvc</li><li>Sécurité : <code>@WithMockUser</code>, 403 croisés</li></ul></div>
+        <div class="card"><h3>Ce que couvrent les tests</h3><ul class="tight small"><li>Règles métier (dates, unicité email, suppression bloquée)</li><li>Contrats HTTP (200/201/400/403/404/409)</li><li>Contrôle d'accès et anti-IDOR</li><li>Workflows (revue livrable, réunions, notifications)</li></ul></div>
+        <div class="card"><h3>Exécution</h3><ul class="tight small"><li><code>mvn test</code> (MySQL démarré)</li><li><code>mvn clean verify</code> (tests + packaging)</li><li>Rapports : <code>target/surefire-reports/</code></li><li>Validation navigateur (Playwright, instance :8099)</li></ul></div>
+      </div>
+
+      <h3>Détail par classe de test (84)</h3>
+      <table>
+        <thead><tr><th>Classe</th><th>Type</th><th>Tests</th></tr></thead>
+        <tbody>
+          <tr><td>StageManagementApplicationTests</td><td>Intégration (contexte)</td><td>1</td></tr>
+          <tr><td>StageRepositoryTest</td><td>@DataJpaTest</td><td>1</td></tr>
+          <tr><td>EtudiantServiceTest</td><td>Unitaire</td><td>2</td></tr>
+          <tr><td>StageServiceTest</td><td>Unitaire</td><td>6</td></tr>
+          <tr><td>EnseignantServiceTest</td><td>Unitaire</td><td>6</td></tr>
+          <tr><td>EntrepriseServiceTest</td><td>Unitaire</td><td>2</td></tr>
+          <tr><td>EtapeProgressionServiceTest</td><td>Unitaire</td><td>5</td></tr>
+          <tr><td>DeclarationAvancementServiceTest</td><td>Unitaire</td><td>2</td></tr>
+          <tr><td>InscriptionServiceTest</td><td>Unitaire</td><td>4</td></tr>
+          <tr><td>StatistiquesServiceTest</td><td>Unitaire</td><td>3</td></tr>
+          <tr><td>LivrableServiceTest</td><td>Unitaire</td><td>3</td></tr>
+          <tr><td>NotificationServiceTest</td><td>Unitaire</td><td>4</td></tr>
+          <tr><td>StageRestControllerTest</td><td>@WebMvcTest</td><td>4</td></tr>
+          <tr><td>EmailUniciteApiTest</td><td>Intégration REST</td><td>4</td></tr>
+          <tr><td>StatistiquesApiSecurityTest</td><td>MockMvc + Security</td><td>5</td></tr>
+          <tr><td>EtudiantMvcControllerTest</td><td>Intégration MVC</td><td>2</td></tr>
+          <tr><td>StageMvcControllerTest</td><td>Intégration MVC</td><td>7</td></tr>
+          <tr><td>SpaceControllerTest</td><td>Intégration MVC</td><td>8</td></tr>
+          <tr><td>AuthSecurityTest</td><td>Intégration sécurité</td><td>4</td></tr>
+          <tr><td>AdminAssignmentsControllerTest</td><td>Intégration MVC</td><td>3</td></tr>
+          <tr><td>AdminActivitiesControllerTest</td><td>Intégration MVC</td><td>2</td></tr>
+          <tr><td>EnseignantReunionControllerTest</td><td>Intégration MVC</td><td>3</td></tr>
+          <tr><td>NotificationControllerTest</td><td>Intégration MVC</td><td>3</td></tr>
+          <tr><td><b>Total</b></td><td><b>23 classes</b></td><td><b>84</b></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Bugs réels trouvés &amp; corrigés (à raconter en soutenance)</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Sévérité</th><th>Problème</th><th>Cause &amp; correctif</th></tr></thead>
+        <tbody>
+          <tr><td>BUG-01</td><td><span class="badge b-no">P0</span></td><td>App + tests ne démarrent pas</td><td><code>information_schema.KEYWORDS</code> sans colonne <code>RESERVED</code> ⇒ MySQL Connector/J échoue, Hibernate ne trouve pas le dialecte. Solution : driver <b>MariaDB Connector/J</b> + <code>jdbc:mariadb://</code> + dialecte explicite.</td></tr>
+          <tr><td>BUG-02</td><td><span class="badge b-part">P1</span></td><td>IDOR sur sous-ressources</td><td>Un enseignant pouvait supprimer une réunion / valider une étape d'un autre stage. Correctif : vérifier l'appartenance (<code>appartientAuStage</code>) + test de non-régression.</td></tr>
+          <tr><td>BUG-03</td><td><span class="badge b-part">P1</span></td><td>NPE statistiques enseignant</td><td><code>int</code> déballait un <code>null</code> (aucun avancement). Correctif : champ <code>Integer</code>.</td></tr>
+          <tr><td>BUG-04</td><td><span class="badge b-part">P1</span></td><td>Page avancement = 500</td><td><code>#lists.reverse(...)</code> indisponible dans cette version de Thymeleaf. Correctif : itérer la liste chronologique.</td></tr>
+          <tr><td>BUG-05</td><td><span class="badge b-part">P3</span></td><td>favicon 404</td><td>Ajout d'un <code>favicon.svg</code> + <code>&lt;link rel="icon"&gt;</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 11. DEPLOIEMENT -->
+    <section id="deploiement">
+      <h2><span class="num">11</span> Déploiement &amp; CI</h2>
+      <p class="lead">Trois modes d'exécution + un pipeline d'intégration continue.</p>
+
+      <div class="grid c3">
+        <div class="card">
+          <h3>A. Local (XAMPP)</h3>
+          <pre><code>mvn spring-boot:run
+# http://localhost:8080</code></pre>
+          <p class="small muted">Profil par défaut : MariaDB XAMPP, base <code>springJpaStages</code> créée automatiquement.</p>
+        </div>
+        <div class="card">
+          <h3>B. JAR exécutable</h3>
+          <pre><code>mvn clean package
+java -jar target\stage-management-0.0.1-SNAPSHOT.jar</code></pre>
+          <p class="small muted">Option port : <code>--server.port=9090</code>.</p>
+        </div>
+        <div class="card">
+          <h3>C. Docker Compose</h3>
+          <pre><code>docker compose up --build</code></pre>
+          <p class="small muted">MySQL 8.4 (healthcheck) + app, profil <code>docker</code>, volume persistant.</p>
+        </div>
+      </div>
+
+      <h3>Extrait docker-compose (services)</h3>
+      <pre><code>services:
+  mysql:
+    image: mysql:8.4
+    environment: { MYSQL_DATABASE: stages, MYSQL_USER: stages, MYSQL_PASSWORD: stages }
+    healthcheck: { test: ["CMD-SHELL","mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"], retries: 20 }
+    volumes: [ mysql-data:/var/lib/mysql ]
+  app:
+    build: .
+    depends_on: { mysql: { condition: service_healthy } }
+    environment: { SPRING_PROFILES_ACTIVE: docker }
+    ports: [ "8080:8080" ]</code></pre>
+
+      <h3>CI — GitHub Actions</h3>
+      <p class="small muted">Workflow fourni (<code>.github/workflows/ci.yml</code>) : service MySQL 8.4, JDK 21 Temurin, <code>mvn -B clean test</code>, packaging et upload du JAR.</p>
+      <div class="callout warn"><b>Honnêteté :</b> le runtime Docker et le workflow CI n'ont pas pu être exécutés sur le poste de développement (CLI Docker absente) — voir §15. Le code et la configuration sont fournis et cohérents, mais à valider en environnement Docker/CI.</div>
+    </section>
+
+    <!-- 12. API -->
+    <section id="api">
+      <h2><span class="num">12</span> API REST</h2>
+      <p class="lead">API réservée au rôle ADMIN (session + CSRF). Écritures enfant avec <code>stageId</code> dans le corps JSON.</p>
+      <table>
+        <thead><tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>GET/POST</td><td><code>/api/etudiants</code></td><td>Lister (<code>?q=</code>) / créer</td></tr>
+          <tr><td>GET/PUT/DELETE</td><td><code>/api/etudiants/{id}</code></td><td>Consulter / modifier / supprimer</td></tr>
+          <tr><td>GET</td><td><code>/api/etudiants/encadrant/{enseignantId}</code></td><td>Étudiants d'un encadrant</td></tr>
+          <tr><td>PUT</td><td><code>/api/etudiants/{id}/encadrant/{enseignantId}</code></td><td>Affecter un encadrant</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/enseignants</code>, <code>/api/entreprises</code></td><td>Lister / créer</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/stages</code></td><td>Lister (<code>?q=</code>/<code>?statut=</code>) / créer</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/reunions?stageId=</code></td><td>Lister / créer une réunion</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/observations?stageId=</code></td><td>Lister / créer</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/etapes?stageId=</code></td><td>Lister / créer</td></tr>
+          <tr><td>PUT</td><td><code>/api/etapes/{id}/valider?enseignantId=</code></td><td>Valider une étape</td></tr>
+          <tr><td>GET/POST</td><td><code>/api/livrables?stageId=</code>, <code>/api/avancements?stageId=</code></td><td>Livrables / avancements</td></tr>
+          <tr><td>GET</td><td><code>/api/statistiques[/admin]</code></td><td>Indicateurs globaux (ADMIN)</td></tr>
+          <tr><td>GET</td><td><code>/api/statistiques/enseignant</code></td><td>Périmètre enseignant connecté</td></tr>
+          <tr><td>GET</td><td><code>/api/statistiques/etudiant</code></td><td>Périmètre étudiant connecté</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">Erreurs normalisées <b>RFC 7807 (ProblemDetail)</b> : 400 validation, 404 ressource absente, 409 règle métier.</p>
+      <pre><code>{
+  "title": "Validation echouee",
+  "status": 400,
+  "detail": "Les donnees envoyees sont invalides.",
+  "instance": "/api/etudiants",
+  "erreurs": { "email": "L'email est obligatoire" }
+}</code></pre>
+    </section>
+
+    <!-- 13. STRUCTURE -->
+    <section id="structure">
+      <h2><span class="num">13</span> Structure du code</h2>
+      <p class="lead">Packages cohérents par responsabilité.</p>
+<pre><code>tn.iit.stages
+├─ StageManagementApplication        (point d'entrée @SpringBootApplication)
+├─ model/        entités JPA + énumérations (Role, Statut*, TypeObservation)
+├─ repository/   interfaces Spring Data (requêtes dérivées + @Query)
+├─ service/      contrats métier
+│  └─ impl/      implémentations @Transactional
+├─ dto/          records REST + DtoMapper
+├─ controller/
+│  ├─ web/       contrôleurs MVC (SSR)
+│  └─ rest/      contrôleurs REST (CSR)
+├─ exception/    BusinessException, ResourceNotFound, ApiExceptionHandler
+└─ config/       SecurityConfig, CustomUserDetailsService, DataInitializer, CurrentUserService</code></pre>
+      <p class="small muted">Ressources : <code>templates/</code> (Thymeleaf + <code>layout.html</code>), <code>static/css/app.css</code>, <code>static/js/dashboard.js</code>, <code>static/csr/index.html</code>, <code>application.properties</code>, <code>application-docker.properties</code>.</p>
+    </section>
+
+    <!-- 14. DEMO -->
+    <section id="demo">
+      <h2><span class="num">14</span> Données &amp; comptes de démonstration</h2>
+      <p class="lead">Créés une seule fois par <code>DataInitializer</code> si la base est vide (idempotent).</p>
+      <div class="grid c2">
+        <div class="card">
+          <h3>Comptes</h3>
+          <table>
+            <thead><tr><th>Rôle</th><th>Email</th><th>Mot de passe</th></tr></thead>
+            <tbody>
+              <tr><td>ADMIN</td><td><code>admin@iit.tn</code></td><td><code>Admin@2026</code></td></tr>
+              <tr><td>ENSEIGNANT</td><td><code>mohamed.zayani@iit.tn</code></td><td><code>Enseignant@2026</code></td></tr>
+              <tr><td>ETUDIANT</td><td><code>ahmed.bensalah@iit.tn</code></td><td><code>Etudiant@2026</code></td></tr>
+            </tbody>
+          </table>
+          <p class="small muted">Inscription publique : <code>/register</code> (rôle étudiant ou enseignant uniquement).</p>
+        </div>
+        <div class="card">
+          <h3>Jeu de données</h3>
+          <ul class="tight small">
+            <li>3 entreprises : Vermeg, Sagemcom, Telnet</li>
+            <li>3 enseignants : Zayani, Trabelsi, Ben Amor</li>
+            <li>5 étudiants (dont 1 sans encadrant, 2 sans stage)</li>
+            <li>3 stages : EN_COURS, EN_ATTENTE, VALIDE</li>
+            <li>Réunions, observations, étapes, livrables, avancements</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15. LIMITES -->
+    <section id="limites">
+      <h2><span class="num">15</span> Limites &amp; perspectives</h2>
+      <p class="lead">À assumer clairement devant le jury (montre la maîtrise et l'honnêteté).</p>
+      <table>
+        <thead><tr><th>Élément</th><th>État</th><th>Perspective</th></tr></thead>
+        <tbody>
+          <tr><td>Centre de rapports + export CSV</td><td><span class="badge b-no">Non implémenté</span></td><td>Ajouter un contrôleur + génération CSV côté service</td></tr>
+          <tr><td>Upload de fichiers (livrables)</td><td><span class="badge b-no">Non implémenté</span></td><td>Stockage local/S3 + validation type/taille</td></tr>
+          <tr><td>Versioning / historique des livrables</td><td><span class="badge b-no">Non implémenté</span></td><td>Table de versions + diff</td></tr>
+          <tr><td>Docker runtime / CI exécutés</td><td><span class="badge b-part">Non vérifié ici</span></td><td>Valider sur machine avec Docker Desktop</td></tr>
+          <tr><td>Pagination des listes</td><td><span class="badge b-part">Absente</span></td><td><code>Page</code>/<code>Pageable</code> sur stages &amp; étudiants</td></tr>
+          <tr><td><code>open-in-view=true</code></td><td><span class="badge b-part">Assumé</span></td><td>DTO de lecture / fetch joins pour éviter le N+1</td></tr>
+          <tr><td>Tests dépendants de MySQL</td><td><span class="badge b-part">Assumé</span></td><td>Testcontainers pour l'autonomie des tests</td></tr>
+          <tr><td>JWT / API externe, réinit. mot de passe, anti-bruteforce</td><td><span class="badge b-part">À faire</span></td><td>Sécurité avancée</td></tr>
+          <tr><td>Rapport UML PDF + vidéo de démo</td><td><span class="badge b-no">À produire</span></td><td>Rendu séparé (sources dans <code>docs/</code>)</td></tr>
+        </tbody>
+      </table>
+      <div class="callout bad"><b>Ne jamais dire :</b> « tout est fini et sans bug ». Dire : « le périmètre testé est vert (84 tests), voici ce qui reste, et voici comment je le ferais ».</div>
+    </section>
+
+    <!-- 16. QUESTIONS -->
+    <section id="questions">
+      <h2><span class="num">16</span> Questions probables du professeur</h2>
+      <p class="lead">Réponses prêtes à l'emploi. Utilisez la recherche pour retrouver un thème.</p>
+
+      <div class="qa-tools">
+        <input id="qa-search" type="search" placeholder="Rechercher une question (ex. transaction, CSRF, OneToOne, Mockito, Docker…)">
+        <button id="expand">Tout déplier</button>
+        <button id="collapse">Tout replier</button>
+      </div>
+
+      <h3>A. Général &amp; cahier des charges</h3>
+
+      <details class="qa"><summary>Quel est le but du projet et quelles exigences couvre-t-il ?<span class="tagq">Général</span></summary>
+        <div class="a"><p>Gérer les stages universitaires et leur suivi : CRUD étudiants/enseignants/entreprises, affectation d'encadrant, stages et statistiques, réunions, observations, validation d'étapes, livrables et avancement. Côté technique : architecture Spring Boot en couches, SSR (MVC + Thymeleaf), REST + CSR, JPA, sécurité, tests, Docker.</p></div>
+      </details>
+      <details class="qa"><summary>Quels sont les trois acteurs et leurs droits ?<span class="tagq">Général</span></summary>
+        <div class="a"><p><b>ADMIN</b> : tout (CRUD, affectations, statistiques, audit, CSR/API). <b>ENSEIGNANT</b> : ses étudiants affectés, réunions, observations, validation des étapes, revue des livrables. <b>ÉTUDIANT</b> : sa fiche, avancement, livrables, observations, notifications. Les périmètres sont vérifiés côté serveur, pas seulement dans l'UI.</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi SSG/SSR et CSR en même temps ?<span class="tagq">Général</span></summary>
+        <div class="a"><p>Le sujet demande les deux. Le <b>SSR</b> (Thymeleaf) offre des pages rapides, indexables et simples à sécuriser. Le <b>CSR</b> (fetch + API REST) démontre des contrats JSON réutilisables par d'autres clients. Les deux partagent le même modèle et les mêmes services.</p></div>
+      </details>
+
+      <h3>B. Spring Boot &amp; injection de dépendances</h3>
+
+      <details class="qa"><summary>Qu'apporte Spring Boot par rapport à Spring « classique » ?<span class="tagq">Spring Boot</span></summary>
+        <div class="a"><p>L'auto-configuration (Hybernate, Jackson, Thymeleaf…), les <b>starters</b> (dépendances cohérentes), le <b>serveur embarqué</b> (Tomcat), les profils de configuration et un packaging exécutable. On supprime la configuration XML et le déploiement WAR externe.</p></div>
+      </details>
+      <details class="qa"><summary>Expliquez l'inversion de contrôle et l'injection de dépendances.<span class="tagq">Spring Boot</span></summary>
+        <div class="a"><p>Le conteneur IoC crée et assemble les objets (<i>beans</i>). On ne fait pas <code>new</code> : on déclare des dépendances (injection par constructeur) et Spring les fournit. Avantages : faible couplage, testabilité (on injecte des mocks), cycle de vie géré.</p></div>
+      </details>
+      <details class="qa"><summary>Différence entre @Component, @Service, @Repository, @Controller ?<span class="tagq">Spring Boot</span></summary>
+        <div class="a"><p>Ce sont tous des stéréotypes de <code>@Component</code>. <code>@Service</code> = intention métier ; <code>@Repository</code> = accès données (+ traduction des exceptions) ; <code>@Controller</code> = composant web (retourne des vues) ; <code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code> (JSON).</p></div>
+      </details>
+      <details class="qa"><summary>Injection par constructeur vs @Autowired sur champ ?<span class="tagq">Spring Boot</span></summary>
+        <div class="a"><p>On privilégie le <b>constructeur</b> : dépendances obligatoires explicites, champs <code>final</code>, immutabilité, testabilité sans réflexion. <code>@Autowired</code> sur champ est déconseillé (couplage au conteneur, difficile à tester).</p></div>
+      </details>
+      <details class="qa"><summary>Comment fonctionne @SpringBootApplication ?<span class="tagq">Spring Boot</span></summary>
+        <div class="a"><p>Elle combine <code>@Configuration</code>, <code>@EnableAutoConfiguration</code> et <code>@ComponentScan</code> : configure le contexte, active l'auto-config selon les starters présents, et scanne le package de base.</p></div>
+      </details>
+
+      <h3>C. Spring MVC &amp; Thymeleaf (SSR)</h3>
+
+      <details class="qa"><summary>Décrivez le cycle d'une requête MVC.<span class="tagq">MVC</span></summary>
+        <div class="a"><p>Requête → <code>DispatcherServlet</code> → <code>HandlerMapping</code> trouve le contrôleur → <code>HandlerAdapter</code> invoque la méthode (binding, validation) → le contrôleur met des données dans le <code>Model</code> et renvoie un nom de vue → <code>ViewResolver</code> (Thymeleaf) rend le HTML → réponse.</p></div>
+      </details>
+      <details class="qa"><summary>À quoi servent @ModelAttribute, @Valid et BindingResult ?<span class="tagq">MVC</span></summary>
+        <div class="a"><p><code>@ModelAttribute</code> lie les champs du formulaire à un objet. <code>@Valid</code> déclenche la validation Bean Validation. <code>BindingResult</code> capture les erreurs pour les réafficher (<code>th:errors</code>) au lieu de renvoyer une 400 brute.</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi un @InitBinder dans un contrôleur ?<span class="tagq">MVC</span></summary>
+        <div class="a"><p>Le <code>{id}</code> d'URL (id du stage) ne doit pas être lié à l'<code>id</code> d'une entité enfant, sinon Hibernate reçoit une entité détachée. On l'interdit via <code>@InitBinder</code> ; un test de non-régression couvre ce cas.</p></div>
+      </details>
+      <details class="qa"><summary>Thymeleaf protège-t-il contre le XSS ?<span class="tagq">Thymeleaf</span></summary>
+        <div class="a"><p>Oui : <code>th:text</code> échappe le HTML par défaut. Il faut éviter <code>th:utext</code> avec des données utilisateur non fiables. Le Layout Dialect factorise navbar/footer via <code>layout:decorate</code>.</p></div>
+      </details>
+      <details class="qa"><summary>Comment affichez-vous les messages de succès/erreur ?<span class="tagq">MVC</span></summary>
+        <div class="a"><p>Via <code>RedirectAttributes.addFlashAttribute(...)</code> après une redirection (pattern POST-Redirect-GET), affichés dans le layout. Cela évite le renvoi de formulaire au rafraîchissement.</p></div>
+      </details>
+
+      <h3>D. REST &amp; CSR</h3>
+
+      <details class="qa"><summary>Différence entre @Controller et @RestController ?<span class="tagq">REST</span></summary>
+        <div class="a"><p><code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code> : chaque méthode sérialise son retour en JSON (via Jackson). Avec <code>@Controller</code>, le retour est interprété comme un nom de vue.</p></div>
+      </details>
+      <details class="qa"><summary>Quels codes HTTP utilisez-vous et pourquoi ?<span class="tagq">REST</span></summary>
+        <div class="a"><p>200 (lecture OK), 201 (création), 400 (validation/paramètre invalide), 403 (rôle/périmètre refusé), 404 (ressource absente), 409 (règle métier : email déjà utilisé, suppression bloquée).</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi des DTO plutôt que les entités JPA en REST ?<span class="tagq">REST</span></summary>
+        <div class="a"><p>Éviter les cycles de relations, ne pas exposer la structure interne, stabiliser le contrat d'API, contrôler ce qui est lu/écrit. Les DTO sont des <code>record</code> immuables, convertis par un <code>DtoMapper</code>.</p></div>
+      </details>
+      <details class="qa"><summary>Comment gérez-vous les erreurs d'API ?<span class="tagq">REST</span></summary>
+        <div class="a"><p>Un <code>@RestControllerAdvice</code> (<code>ApiExceptionHandler</code>) renvoie des <code>ProblemDetail</code> au format RFC 7807 : statut, titre, détail, instance et éventuellement la map des erreurs de champ. Les services lèvent <code>BusinessException</code> (409) ou <code>ResourceNotFoundException</code> (404).</p></div>
+      </details>
+      <details class="qa"><summary>PUT est-il idempotent ? POST ?<span class="tagq">REST</span></summary>
+        <div class="a"><p><b>PUT</b> remplace une ressource à identifiant connu → idempotent (répéter ne change pas l'état). <b>POST</b> crée → non idempotent (deux appels peuvent créer deux ressources). On respecte cette sémantique.</p></div>
+      </details>
+
+      <h3>E. JPA / Hibernate &amp; modèle</h3>
+
+      <details class="qa"><summary>Différence @MappedSuperclass vs héritage d'entités ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p><code>@MappedSuperclass</code> (notre <code>Personne</code>) n'est pas une table : ses colonnes sont copiées dans les tables filles (<code>Etudiant</code>, <code>Enseignant</code>). L'héritage d'entités (<code>@Inheritance</code>) créerait une vraie hiérarchie (single/joined table). Pour des données communes simples, <code>@MappedSuperclass</code> est plus léger.</p></div>
+      </details>
+      <details class="qa"><summary>Comment est mappée la relation étudiant-stage ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p><code>@OneToOne</code> avec une colonne <code>etudiant_id</code> unique côté <code>Stage</code> : garantit au niveau base qu'un étudiant a au plus un stage, en plus de la règle service.</p></div>
+      </details>
+      <details class="qa"><summary>À quoi servent cascade et orphanRemoval ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p><code>cascade=ALL</code> propage les opérations du stage vers ses enfants (réunions, étapes…). <code>orphanRemoval=true</code> supprime un enfant retiré de la collection. Cela garde la base cohérente sans suppressions manuelles.</p></div>
+      </details>
+      <details class="qa"><summary>LAZY vs EAGER, et open-in-view ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p><b>LAZY</b> charge à la demande (économique) ; <b>EAGER</b> charge tout de suite (coûteux). Les collections sont LAZY ; pour les afficher dans Thymeleaf on active <code>spring.jpa.open-in-view=true</code>. C'est pratique mais risque le N+1 ; l'alternative est le fetch join ou des DTO de lecture (perspective).</p></div>
+      </details>
+      <details class="qa"><summary>Qu'est-ce que le problème N+1 ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p>Une requête charge N entités, puis N requêtes supplémentaires pour chaque association paresseuse → N+1. Solutions : <code>JOIN FETCH</code>, <code>@EntityGraph</code>, projections DTO. Non optimisé ici (échelle académique), documenté comme perspective.</p></div>
+      </details>
+      <details class="qa"><summary>Où sont les transactions ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p>Sur les implémentations de service (<code>@Transactional</code>). Un cas d'usage métier (ex. affecter un encadrant + journaliser) s'exécute dans une transaction ; les repositories restent simples.</p></div>
+      </details>
+      <details class="qa"><summary>Comment garantissez-vous l'unicité de l'email ?<span class="tagq">JPA</span></summary>
+        <div class="a"><p>Contrôle applicatif dans les services (étudiant / enseignant / compte) + synchronisation à la mise à jour. Des tests couvrent le cas inter-tables et la casse différente. On pourrait aussi ajouter une contrainte unique en base.</p></div>
+      </details>
+
+      <h3>F. Sécurité</h3>
+
+      <details class="qa"><summary>Pourquoi une authentification par session et pas JWT ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>Application web SSR : la session serveur + cookie est simple, sûre et adaptée (pas de stockage de jeton côté JS). JWT serait pertinent pour des API stateless/clients mobiles — cité en perspective.</p></div>
+      </details>
+      <details class="qa"><summary>Comment sont stockés les mots de passe ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>Hachés avec <b>BCrypt</b> (<code>BCryptPasswordEncoder</code>), jamais en clair. BCrypt intègre un sel et un coût adaptatif, ce qui résiste aux attaques par table arc-en-ciel et ralentit le brute force.</p></div>
+      </details>
+      <details class="qa"><summary>Comment fonctionne la protection CSRF ici ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>Spring Security génère un jeton CSRF. Pour les formulaires SSR, champ caché automatique. Pour le CSR, un cookie <code>XSRF-TOKEN</code> (lisible par JS) est renvoyé dans l'en-tête <code>X-XSRF-TOKEN</code> des requêtes mutantes. On n'a pas désactivé CSRF.</p></div>
+      </details>
+      <details class="qa"><summary>Différence hasRole vs hasAuthority ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p><code>hasRole("ADMIN")</code> attend l'autorité <code>ROLE_ADMIN</code> (préfixe ajouté). <code>hasAuthority("ROLE_ADMIN")</code> compare la chaîne exacte. Nos rôles sont stockés en enum et exposés en <code>ROLE_*</code>.</p></div>
+      </details>
+      <details class="qa"><summary>Qu'est-ce qu'un IDOR et comment l'avez-vous corrigé ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>IDOR = accéder à un objet d'autrui en changeant un identifiant dans l'URL. Exemple trouvé : un enseignant combinait son stage avec l'id d'une réunion/étape d'un autre stage. Correctif : vérifier que la sous-ressource appartient bien au stage (<code>appartientAuStage</code>) avant suppression/validation, + test de non-régression.</p></div>
+      </details>
+      <details class="qa"><summary>Comment empêchez-vous un enseignant de voir les stages des autres ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>La liste appelle <code>StageService.lister(enseignantId, statut, sujet)</code> : la requête filtre par l'encadrant des étudiants. Le périmètre est calculé côté serveur à partir de l'utilisateur connecté, pas d'un paramètre client.</p></div>
+      </details>
+      <details class="qa"><summary>Un étudiant peut-il s'inscrire comme ADMIN ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p>Non : <code>/register</code> n'autorise que ETUDIANT ou ENSEIGNANT ; le rôle ADMIN est refusé et un test le vérifie.</p></div>
+      </details>
+      <details class="qa"><summary>403 ou 401 : quelle différence ?<span class="tagq">Sécurité</span></summary>
+        <div class="a"><p><b>401</b> = non authentifié (identité manquante). <b>403</b> = authentifié mais non autorisé (rôle/périmètre insuffisant). Chez nous, accès anonyme → redirection <code>/login</code> ; accès inter-role → 403.</p></div>
+      </details>
+
+      <h3>G. Tests &amp; qualité</h3>
+
+      <details class="qa"><summary>Quelle est votre stratégie de test ?<span class="tagq">Tests</span></summary>
+        <div class="a"><p>Pyramide : beaucoup d'unitaires (services avec Mockito), des slices (<code>@WebMvcTest</code> pour REST, <code>@DataJpaTest</code> pour repositories), quelques tests d'intégration (<code>@SpringBootTest</code> + MockMvc) et des tests de sécurité. Résultat : 84 tests verts.</p></div>
+      </details>
+      <details class="qa"><summary>Différence @WebMvcTest, @DataJpaTest, @SpringBootTest ?<span class="tagq">Tests</span></summary>
+        <div class="a"><p><code>@WebMvcTest</code> ne charge que la couche web (contrôleurs + filtres), services mockés. <code>@DataJpaTest</code> ne charge que JPA + repositories (base de test). <code>@SpringBootTest</code> charge tout le contexte (test d'intégration complet).</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi les tests utilisent-ils MySQL et pas H2 ?<span class="tagq">Tests</span></summary>
+        <div class="a"><p>Pour tester le comportement réel du SGBD (et le dialecte). Deux bases dédiées (<code>springJpaStagesTest</code>, <code>springJpaStagesJpaTest</code>) isolent les tests de la base de dev. Contrepartie : MySQL doit tourner (Testcontainers = perspective).</p></div>
+      </details>
+      <details class="qa"><summary>Comment testez-vous la sécurité ?<span class="tagq">Tests</span></summary>
+        <div class="a"><p>Via <code>@WithMockUser(roles=…)</code> et MockMvc : on vérifie les 200 attendus, les 403 croisés (étudiant sur admin, enseignant sur un autre périmètre) et les redirections anonymes. Le test <code>StatistiquesApiSecurityTest</code> couvre les fuites de statistiques.</p></div>
+      </details>
+      <details class="qa"><summary>Quel bug réel vos tests ont-ils attrapé ?<span class="tagq">Tests</span></summary>
+        <div class="a"><p>Le NPE des statistiques enseignant (null déballé), le 500 de la page avancement, et l'IDOR des sous-ressources — chacun avec un test de non-régression. Le bug bloquant MariaDB a été diagnostiqué via les erreurs de contexte des tests.</p></div>
+      </details>
+
+      <h3>H. Docker, CI, déploiement</h3>
+
+      <details class="qa"><summary>Expliquez votre Dockerfile multi-stage.<span class="tagq">Docker</span></summary>
+        <div class="a"><p>Étape 1 : image Maven + JDK 21 pour compiler et packager. Étape 2 : image JRE 21 légère qui ne copie que le JAR. Résultat : image finale plus petite, sans l'outillage de build.</p></div>
+      </details>
+      <details class="qa"><summary>À quoi sert le healthcheck dans docker-compose ?<span class="tagq">Docker</span></summary>
+        <div class="a"><p>Il vérifie que MySQL est prêt (<code>mysqladmin ping</code>) ; <code>depends_on: condition: service_healthy</code> empêche l'app de démarrer avant la base, évitant les erreurs de connexion au boot.</p></div>
+      </details>
+      <details class="qa"><summary>Comment gérez-vous les profils Spring ?<span class="tagq">Docker</span></summary>
+        <div class="a"><p><code>application.properties</code> (local, driver MariaDB) et <code>application-docker.properties</code> (profil <code>docker</code>, MySQL, variables d'environnement <code>DB_*</code>). On active via <code>SPRING_PROFILES_ACTIVE=docker</code>. Les deux drivers coexistent dans le <code>pom.xml</code>.</p></div>
+      </details>
+      <details class="qa"><summary>Que fait le pipeline CI ?<span class="tagq">CI</span></summary>
+        <div class="a"><p>Sur push/PR : service MySQL 8.4, JDK 21 Temurin, <code>mvn -B clean test</code>, puis packaging et upload du JAR en artefact. Objectif : détecter les régressions avant fusion. (Non exécuté sur ce poste — honnêteté.)</p></div>
+      </details>
+      <details class="qa"><summary>Comment lancer et démontrer l'application ?<span class="tagq">Démo</span></summary>
+        <div class="a"><p>Démarrer MySQL (XAMPP), <code>mvn spring-boot:run</code>, ouvrir <code>http://localhost:8080</code>, se connecter avec les comptes de démo, montrer les 3 espaces, un parcours de validation d'étape, une revue de livrable et les statistiques.</p></div>
+      </details>
+
+      <h3>I. Méthodologie, choix &amp; difficultés</h3>
+
+      <details class="qa"><summary>Quelle méthodologie avez-vous suivie ?<span class="tagq">Méthodo</span></summary>
+        <div class="a"><p>Une démarche itérative inspirée de Scrum : analyse du cahier des charges, conception (couches + modèle), implémentation par tranches verticales, tests continus, puis audit/durcissement (sécurité, corrections) et documentation. Git par branches + PR.</p></div>
+      </details>
+      <details class="qa"><summary>Quelle a été la principale difficulté technique ?<span class="tagq">Difficulté</span></summary>
+        <div class="a"><p>Le blocage au démarrage : le serveur MariaDB local expose <code>information_schema.KEYWORDS</code> sans colonne <code>RESERVED</code>, ce qui casse <code>getSQLKeywords()</code> du driver MySQL et empêche Hibernate de déterminer le dialecte. Résolu en passant au driver MariaDB avec <code>jdbc:mariadb://</code> et un dialecte explicite. Belle histoire de diagnostic à raconter.</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi ne pas utiliser Lombok ?<span class="tagq">Choix</span></summary>
+        <div class="a"><p>Choix pédagogique : getters/setters explicites, pas de magie de traitement d'annotations, code lisible et débogable. Lombok pourrait être ajouté pour réduire le boilerplate.</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi pas de microservices ?<span class="tagq">Choix</span></summary>
+        <div class="a"><p>Le périmètre est un mini-projet académique : un monolithe modulaire bien découpé (couches/packages) est plus simple à développer, tester et déployer. Les microservices ajouteraient réseau, découverte, cohérence distribuée — disproportionné ici.</p></div>
+      </details>
+      <details class="qa"><summary>Pourquoi Thymeleaf plutôt que React/Angular ?<span class="tagq">Choix</span></summary>
+        <div class="a"><p>Le SSR est natif avec Spring MVC, sans build front ni serveur Node, et sécurise facilement les formulaires. Le CSR est couvert par une page <code>fetch</code> + API REST, ce qui démontre les deux paradigmes sans complexité inutile.</p></div>
+      </details>
+      <details class="qa"><summary>Comment fonctionne l'affectation d'un encadrant ?<span class="tagq">Métier</span></summary>
+        <div class="a"><p>Depuis le centre d'affectation admin, la fiche étudiant ou la fiche stage. Côté service, on met à jour la relation <code>Etudiant.encadrant</code>, on journalise un <code>AuditEvent</code>, et on peut désaffecter. La charge par enseignant est agrégée en base.</p></div>
+      </details>
+      <details class="qa"><summary>Comment calculez-vous les statistiques ?<span class="tagq">Métier</span></summary>
+        <div class="a"><p><code>StatistiquesService</code> combine des agrégations SQL (count, group by, avg) pour les totaux, la charge des enseignants et les séries temporelles, et des calculs sur entités chargées pour les tranches d'avancement et la liste d'attention. Périmètre vérifié par rôle côté contrôleur.</p></div>
+      </details>
+      <details class="qa"><summary>Que se passe-t-il en cas d'accès concurrent (optimistic locking) ?<span class="tagq">Limite</span></summary>
+        <div class="a"><p>Pas de verrou optimiste <code>@Version</code> actuellement : c'est une perspective. On pourrait ajouter un champ <code>@Version</code> pour détecter les conflits de mise à jour et renvoyer 409.</p></div>
+      </details>
+      <details class="qa"><summary>Quelles seraient vos prochaines étapes ?<span class="tagq">Perspective</span></summary>
+        <div class="a"><p>Centre de rapports + export CSV, upload de fichiers et versioning des livrables, pagination, Testcontainers, JWT/API externe, réinitialisation de mot de passe, verrou optimiste, et production du rapport UML PDF + vidéo.</p></div>
+      </details>
+      <details class="qa"><summary>Comment un nouveau développeur reprend-il le projet ?<span class="tagq">Reprise</span></summary>
+        <div class="a"><p>Lire le README (démarrage, URLs, comptes), la structure des packages (couches), puis les services pour les règles. Lancer <code>mvn test</code> pour valider l'environnement, et consulter <code>docs/</code> (architecture, audit, tests, bugs).</p></div>
+      </details>
+    </section>
+
+    <!-- 17. ANNEXE -->
+    <section id="annexe">
+      <h2><span class="num">17</span> Annexes</h2>
+
+      <h3>Commandes utiles</h3>
+      <table>
+        <thead><tr><th>But</th><th>Commande</th></tr></thead>
+        <tbody>
+          <tr><td>Démarrer MySQL (XAMPP)</td><td><code>D:\xampp\mysql_start.bat</code></td></tr>
+          <tr><td>Lancer l'application</td><td><code>mvn spring-boot:run</code></td></tr>
+          <tr><td>Compiler</td><td><code>mvn compile</code></td></tr>
+          <tr><td>Tests</td><td><code>mvn test</code></td></tr>
+          <tr><td>Packager (tests inclus)</td><td><code>mvn clean verify</code></td></tr>
+          <tr><td>Packager sans tests</td><td><code>mvn clean package -DskipTests</code></td></tr>
+          <tr><td>JAR exécutable</td><td><code>java -jar target\stage-management-0.0.1-SNAPSHOT.jar</code></td></tr>
+          <tr><td>Docker</td><td><code>docker compose up --build</code></td></tr>
+          <tr><td>Réinitialiser les données</td><td><code>mysql -u root -e "DROP DATABASE IF EXISTS springJpaStages;"</code> puis relancer</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Glossaire</h3>
+      <table>
+        <thead><tr><th>Terme</th><th>Définition</th></tr></thead>
+        <tbody>
+          <tr><td>IoC / DI</td><td>Inversion de contrôle / injection de dépendances : le conteneur fournit les objets.</td></tr>
+          <tr><td>SSR</td><td>Server-Side Rendering : le HTML est généré côté serveur (Thymeleaf).</td></tr>
+          <tr><td>CSR</td><td>Client-Side Rendering : le navigateur appelle une API et met à jour le DOM (fetch).</td></tr>
+          <tr><td>DTO</td><td>Data Transfer Object : objet de transport (ici des <code>record</code>).</td></tr>
+          <tr><td>ORM</td><td>Mapping objet-relationnel (Hibernate/JPA).</td></tr>
+          <tr><td>IDOR</td><td>Insecure Direct Object Reference : accès à l'objet d'autrui via un identifiant.</td></tr>
+          <tr><td>CSRF</td><td>Cross-Site Request Forgery : jeton anti-forgery sur les requêtes mutantes.</td></tr>
+          <tr><td>BCrypt</td><td>Fonction de hachage de mot de passe avec sel et coût adaptatif.</td></tr>
+          <tr><td>RFC 7807</td><td>Format standard d'erreur d'API (<code>ProblemDetail</code>).</td></tr>
+          <tr><td>N+1</td><td>Problème de performance JPA (1 requête + N requis pour les associations).</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout ok">
+        <b>Conseil de soutenance :</b> commence par la démo (3 espaces), puis explique l'architecture en couches et deux points forts techniques (sécurité + tests), et termine par les limites/perspectives. Garde ce document ouvert sur la section « Questions ».
+      </div>
+
+      <div class="foot">
+        Dossier généré automatiquement à partir du code source (branche <code>release-2612</code>, 2026-12-27).
+        Documents associés : <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>docs/IMPLEMENTATION_AUDIT.md</code>,
+        <code>docs/TEST_REPORT.md</code>, <code>docs/BUG_REPORT.md</code>, <code>docs/PAGE_VALIDATION_MATRIX.md</code>.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  (function(){
+    var input = document.getElementById('qa-search');
+    if (input) {
+      var items = Array.prototype.slice.call(document.querySelectorAll('#questions details.qa'));
+      input.addEventListener('input', function(){
+        var t = input.value.trim().toLowerCase();
+        items.forEach(function(d){
+          var show = t === '' || d.textContent.toLowerCase().indexOf(t) !== -1;
+          d.style.display = show ? '' : 'none';
+          if (t !== '' && show) { d.open = true; }
+        });
+      });
+    }
+    var expand = document.getElementById('expand');
+    var collapse = document.getElementById('collapse');
+    if (expand) expand.addEventListener('click', function(){
+      document.querySelectorAll('#questions details.qa').forEach(function(d){ if (d.style.display !== 'none') d.open = true; });
+    });
+    if (collapse) collapse.addEventListener('click', function(){
+      document.querySelectorAll('#questions details.qa').forEach(function(d){ d.open = false; });
+    });
+  })();
+</script>
+</body>
+</html>
