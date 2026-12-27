@@ -4,211 +4,799 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <title>Interface CSR - Gestion des stages</title>
+    <title>Console CSR - Gestion des stages</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css">
-</head>
-<body class="app-shell">
+    <style>
+        .csr-page {
+            background:
+                radial-gradient(900px 380px at 100% -10%, rgba(37, 99, 235, .10), transparent 60%),
+                radial-gradient(700px 320px at -10% 0%, rgba(22, 163, 74, .08), transparent 55%),
+                var(--app-bg);
+            min-height: 100vh;
+        }
 
-<nav class="app-csr-nav mb-4">
-    <div class="container">
-        <span class="fw-semibold">Interface CSR &mdash; REST + JavaScript</span>
-        <a class="btn btn-sm btn-outline-light" href="/">Retour a l'interface SSR</a>
+        .csr-loading {
+            position: fixed;
+            inset: 0 0 auto 0;
+            height: 3px;
+            overflow: hidden;
+            z-index: 2000;
+            display: none;
+        }
+        .csr-loading.active { display: block; }
+        .csr-loading::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 40%;
+            background: linear-gradient(90deg, transparent, var(--app-primary), var(--app-info), transparent);
+            animation: csrbar 1.05s linear infinite;
+        }
+        @keyframes csrbar {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(300%); }
+        }
+
+        .csr-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            color: #fff;
+            background: linear-gradient(135deg, #0f172a 0%, #172554 60%, #1e3a8a 100%);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+        }
+        .csr-topbar .wrap {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: .7rem 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+            flex-wrap: wrap;
+        }
+        .csr-topbar .logo {
+            width: 38px; height: 38px; border-radius: 11px;
+            display: grid; place-items: center;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .18);
+            color: #bfdbfe; flex: 0 0 auto;
+        }
+        .csr-topbar .titles { line-height: 1.15; }
+        .csr-topbar .titles strong { display: block; font-size: .98rem; letter-spacing: -.02em; }
+        .csr-topbar .titles span { display: block; font-size: .74rem; color: #b9c7dd; }
+        .csr-topbar .actions { margin-left: auto; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .csr-topbar .pill {
+            display: inline-flex; align-items: center; gap: .4rem;
+            font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .34rem .6rem; border-radius: 999px;
+            color: #c7f9dd; background: rgba(22, 163, 74, .18);
+            border: 1px solid rgba(34, 197, 94, .35);
+        }
+        .csr-topbar .pill i {
+            width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .18);
+        }
+        .csr-topbar .btn-ghost {
+            color: #e6edf6; background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px;
+            padding: .42rem .8rem; font-size: .84rem; font-weight: 600; text-decoration: none;
+            cursor: pointer; font-family: inherit;
+        }
+        .csr-topbar .btn-ghost:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+
+        .csr-shell { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.1rem 4rem; }
+
+        .csr-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            padding: 1.5rem 1.6rem;
+            color: #fff;
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 55%, #0f172a 100%);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, .22);
+        }
+        .csr-hero::after {
+            content: "";
+            position: absolute; right: -60px; top: -70px;
+            width: 240px; height: 240px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,.16), transparent 65%);
+        }
+        .csr-hero .eyebrow {
+            display: inline-flex; align-items: center; gap: .45rem;
+            font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+            color: #c7d7f7;
+        }
+        .csr-hero h1 { font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 800; letter-spacing: -.02em; margin: .5rem 0 .35rem; }
+        .csr-hero p { margin: 0; max-width: 70ch; color: #d5e0f5; font-size: .92rem; }
+
+        .csr-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1rem; }
+        @media (max-width: 900px) { .csr-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .csr-kpi-grid { grid-template-columns: 1fr; } }
+
+        .csr-kpi {
+            display: flex; align-items: center; gap: .85rem;
+            padding: 1rem 1.1rem;
+            background: var(--app-surface);
+            border: 1px solid var(--app-line);
+            border-radius: 14px;
+            box-shadow: var(--app-shadow);
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+        .csr-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(15, 23, 42, .10); }
+        .csr-kpi .ico { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; }
+        .csr-kpi .ico.t1 { background: var(--app-primary-soft); color: var(--app-primary); }
+        .csr-kpi .ico.t2 { background: #ecfdf5; color: var(--app-success); }
+        .csr-kpi .ico.t3 { background: #fff7ed; color: var(--app-warning); }
+        .csr-kpi .ico.t4 { background: #eef2ff; color: #4f46e5; }
+        .csr-kpi .n { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+        .csr-kpi .l { font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--app-muted); margin-top: .22rem; }
+
+        .csr-card {
+            background: var(--app-surface);
+            border: 1px solid var(--app-line);
+            border-radius: 16px;
+            box-shadow: var(--app-shadow);
+            height: 100%;
+            overflow: hidden;
+        }
+        .csr-card-head {
+            display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+            padding: .95rem 1.1rem;
+            border-bottom: 1px solid var(--app-line);
+            background: linear-gradient(180deg, var(--app-surface), var(--app-surface-soft));
+        }
+        .csr-card-head h2 { font-size: .98rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+        .csr-card-head .sub { font-size: .74rem; color: var(--app-muted); }
+        .csr-card-body { padding: 1.1rem; }
+
+        .csr-tabs { display: flex; flex-wrap: wrap; gap: .4rem; padding: .55rem; background: var(--app-surface-soft); border-bottom: 1px solid var(--app-line); }
+        .csr-tabs .nav-link {
+            border: 0; border-radius: 10px; padding: .48rem .78rem;
+            font-size: .84rem; font-weight: 700; color: var(--app-muted);
+            background: transparent; display: inline-flex; align-items: center; gap: .42rem;
+        }
+        .csr-tabs .nav-link:hover { color: var(--app-text); background: rgba(37, 99, 235, .08); }
+        .csr-tabs .nav-link.active { color: #fff; background: var(--app-navy); box-shadow: 0 6px 14px rgba(15, 23, 42, .18); }
+        .csr-tabs .nav-link .count {
+            font-size: .68rem; font-weight: 800; padding: .05rem .42rem; border-radius: 999px;
+            background: rgba(100, 116, 139, .16); color: var(--app-muted);
+        }
+        .csr-tabs .nav-link.active .count { background: rgba(255, 255, 255, .22); color: #fff; }
+
+        .csr-form .form-label { font-size: .78rem; font-weight: 700; color: var(--app-muted); margin-bottom: .28rem; }
+        .csr-form .form-control, .csr-form .form-select {
+            border-radius: 10px; border-color: var(--app-line-strong); font-size: .9rem; padding: .5rem .7rem;
+        }
+        .csr-form .form-control:focus, .csr-form .form-select:focus {
+            border-color: var(--app-primary); box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .14);
+        }
+        .csr-form .form-text { font-size: .72rem; color: var(--app-subtle); }
+        .csr-form .section-note {
+            font-size: .76rem; color: var(--app-muted); background: var(--app-surface-soft);
+            border: 1px dashed var(--app-line-strong); border-radius: 10px; padding: .5rem .7rem; margin-bottom: .8rem;
+        }
+        .csr-form .btn-submit { border-radius: 10px; font-weight: 700; padding: .55rem 1rem; }
+
+        .csr-table { margin: 0; }
+        .csr-table thead th {
+            font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--app-muted);
+            background: var(--app-surface-soft); border-bottom: 1px solid var(--app-line);
+            white-space: nowrap; padding: .6rem .8rem;
+        }
+        .csr-table tbody td { padding: .62rem .8rem; vertical-align: middle; font-size: .86rem; }
+        .csr-table tbody tr:hover { background: rgba(37, 99, 235, .035); }
+        .csr-empty { text-align: center; color: var(--app-subtle); padding: 1.6rem .8rem !important; }
+
+        .csr-avatar {
+            width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center;
+            font-size: .72rem; font-weight: 800; color: var(--app-primary); background: var(--app-primary-soft);
+            margin-right: .5rem; flex: 0 0 auto;
+        }
+        .csr-name { display: inline-flex; align-items: center; }
+
+        .badge-soft { font-weight: 700; font-size: .72rem; padding: .28rem .55rem; border-radius: 999px; border: 1px solid transparent; }
+        .st-EN_ATTENTE { color: #92400e; background: #fef3c7; border-color: #fde68a; }
+        .st-EN_COURS { color: #1e40af; background: #dbeafe; border-color: #bfdbfe; }
+        .st-TERMINE { color: #334155; background: #e2e8f0; border-color: #cbd5e1; }
+        .st-VALIDE { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+
+        .csr-toast-stack { position: fixed; top: 1rem; right: 1rem; z-index: 1090; display: flex; flex-direction: column; gap: .55rem; max-width: min(92vw, 380px); }
+        .csr-toast {
+            display: flex; gap: .55rem; align-items: flex-start;
+            padding: .7rem .85rem; border-radius: 12px; font-size: .86rem; font-weight: 600;
+            background: var(--app-surface); border: 1px solid var(--app-line);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .16);
+            animation: csrtoast .22s ease-out;
+        }
+        .csr-toast.ok { border-left: 4px solid var(--app-success); }
+        .csr-toast.err { border-left: 4px solid var(--app-danger); }
+        .csr-toast.warn { border-left: 4px solid var(--app-warning); }
+        .csr-toast .txt { flex: 1; }
+        .csr-toast .x { border: 0; background: none; color: var(--app-subtle); font-size: 1rem; line-height: 1; cursor: pointer; }
+        @keyframes csrtoast { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+        @media (min-width: 1200px) { .csr-sticky { position: sticky; top: 84px; } }
+    </style>
+</head>
+<body class="app-shell csr-page">
+
+<div class="csr-loading" id="loadingBar"></div>
+<div class="csr-toast-stack" id="toasts" aria-live="polite"></div>
+
+<nav class="csr-topbar">
+    <div class="wrap">
+        <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        </span>
+        <div class="titles">
+            <strong>Console d'administration</strong>
+            <span>Interface CSR &middot; API REST + JavaScript</span>
+        </div>
+        <div class="actions">
+            <span class="pill"><i></i> Admin connecté</span>
+            <a class="btn-ghost" href="/admin">Tableau de bord</a>
+            <a class="btn-ghost" href="/stages">Fiches stages (SSR)</a>
+            <button class="btn-ghost" type="button" id="btnLogout">Déconnexion</button>
+        </div>
     </div>
 </nav>
 
-<div class="container pb-5">
+<div class="csr-shell">
 
-    <div id="alert" class="alert d-none" role="alert"></div>
+    <section class="csr-hero">
+        <div class="eyebrow">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+            Espace administrateur
+        </div>
+        <h1>Gestion des stages, en temps réel</h1>
+        <p>Créez étudiants, enseignants, entreprises et stages via l'API REST, puis consultez les données consolidées. Chaque action est validée côté serveur (validation, unicité, règles métier).</p>
+    </section>
 
-    <div class="row g-3 mb-4" id="stats"></div>
+    <div class="csr-kpi-grid" id="statsRow" aria-label="Indicateurs"></div>
 
-    <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white fw-semibold">Nouvel etudiant (POST /api/etudiants)</div>
-                <div class="card-body">
-                    <form id="formEtudiant">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="form-label small">Nom</label>
-                                <input class="form-control" name="nom" required>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small">Prenom</label>
-                                <input class="form-control" name="prenom" required>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label small">Email</label>
-                                <input class="form-control" type="email" name="email" required>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small">Numero etudiant</label>
-                                <input class="form-control" name="numeroEtudiant">
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small">Filiere</label>
-                                <input class="form-control" name="filiere">
-                            </div>
+    <div class="row g-4 mt-1">
+        <!-- ===================== CREATE ===================== -->
+        <div class="col-xl-5">
+            <div class="csr-card csr-sticky">
+                <div class="csr-card-head">
+                    <div>
+                        <h2>Créer une ressource</h2>
+                        <div class="sub">Choisissez un type, remplissez puis validez</div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" id="btnRefresh" title="Recharger les données">
+                        <span class="spinner-border spinner-border-sm d-none" id="refreshSpin" aria-hidden="true"></span>
+                        Rafraîchir
+                    </button>
+                </div>
+
+                <ul class="nav nav-pills csr-tabs" id="createTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-etudiant" data-bs-toggle="pill" data-bs-target="#pane-etudiant" type="button" role="tab">Étudiant</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-enseignant" data-bs-toggle="pill" data-bs-target="#pane-enseignant" type="button" role="tab">Enseignant</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-entreprise" data-bs-toggle="pill" data-bs-target="#pane-entreprise" type="button" role="tab">Entreprise</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-stage" data-bs-toggle="pill" data-bs-target="#pane-stage" type="button" role="tab">Stage</button>
+                    </li>
+                </ul>
+
+                <div class="csr-card-body">
+                    <div class="tab-content">
+
+                        <!-- Student -->
+                        <div class="tab-pane fade show active" id="pane-etudiant" role="tabpanel">
+                            <form class="csr-form" id="formEtudiant" data-endpoint="/api/etudiants" data-label="Étudiant">
+                                <div class="row g-2">
+                                    <div class="col-sm-6"><label class="form-label" for="e-prenom">Prénom *</label><input class="form-control" id="e-prenom" name="prenom" maxlength="50" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="e-nom">Nom *</label><input class="form-control" id="e-nom" name="nom" maxlength="50" required></div>
+                                    <div class="col-12"><label class="form-label" for="e-email">Email *</label><input class="form-control" id="e-email" name="email" type="email" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="e-tel">Téléphone</label><input class="form-control" id="e-tel" name="telephone" data-null></div>
+                                    <div class="col-sm-6"><label class="form-label" for="e-num">Numéro étudiant</label><input class="form-control" id="e-num" name="numeroEtudiant" data-null placeholder="ETU-2026-001"></div>
+                                    <div class="col-sm-6"><label class="form-label" for="e-fil">Filière</label><input class="form-control" id="e-fil" name="filiere" data-null placeholder="Génie Logiciel"></div>
+                                    <div class="col-sm-6"><label class="form-label" for="e-niv">Niveau</label><input class="form-control" id="e-niv" name="niveau" data-null placeholder="3ème année"></div>
+                                    <div class="col-12"><label class="form-label" for="e-enc">Encadrant (optionnel)</label><select class="form-select" id="e-enc" name="encadrantId" data-num><option value="">— Aucun —</option></select></div>
+                                </div>
+                                <button class="btn btn-primary w-100 mt-3 btn-submit" type="submit">Créer l'étudiant</button>
+                            </form>
                         </div>
-                        <button class="btn btn-primary w-100 mt-3" type="submit">Creer l'etudiant</button>
-                    </form>
+
+                        <!-- Teacher -->
+                        <div class="tab-pane fade" id="pane-enseignant" role="tabpanel">
+                            <form class="csr-form" id="formEnseignant" data-endpoint="/api/enseignants" data-label="Enseignant">
+                                <div class="row g-2">
+                                    <div class="col-sm-6"><label class="form-label" for="t-prenom">Prénom *</label><input class="form-control" id="t-prenom" name="prenom" maxlength="50" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="t-nom">Nom *</label><input class="form-control" id="t-nom" name="nom" maxlength="50" required></div>
+                                    <div class="col-12"><label class="form-label" for="t-email">Email *</label><input class="form-control" id="t-email" name="email" type="email" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="t-tel">Téléphone</label><input class="form-control" id="t-tel" name="telephone" data-null></div>
+                                    <div class="col-sm-6"><label class="form-label" for="t-grade">Grade</label><input class="form-control" id="t-grade" name="grade" data-null placeholder="Maître de conférences"></div>
+                                    <div class="col-12"><label class="form-label" for="t-spec">Spécialité</label><input class="form-control" id="t-spec" name="specialite" data-null placeholder="Génie logiciel"></div>
+                                </div>
+                                <button class="btn btn-primary w-100 mt-3 btn-submit" type="submit">Créer l'enseignant</button>
+                            </form>
+                        </div>
+
+                        <!-- Company -->
+                        <div class="tab-pane fade" id="pane-entreprise" role="tabpanel">
+                            <form class="csr-form" id="formEntreprise" data-endpoint="/api/entreprises" data-label="Entreprise">
+                                <div class="row g-2">
+                                    <div class="col-12"><label class="form-label" for="c-rs">Raison sociale *</label><input class="form-control" id="c-rs" name="raisonSociale" maxlength="100" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="c-sect">Secteur</label><input class="form-control" id="c-sect" name="secteur" data-null></div>
+                                    <div class="col-sm-6"><label class="form-label" for="c-contact">Contact</label><input class="form-control" id="c-contact" name="contactNom" data-null></div>
+                                    <div class="col-sm-6"><label class="form-label" for="c-tel">Téléphone</label><input class="form-control" id="c-tel" name="telephone" data-null></div>
+                                    <div class="col-sm-6"><label class="form-label" for="c-email">Email</label><input class="form-control" id="c-email" name="email" type="email" data-null></div>
+                                    <div class="col-12"><label class="form-label" for="c-adr">Adresse</label><input class="form-control" id="c-adr" name="adresse" data-null></div>
+                                </div>
+                                <button class="btn btn-primary w-100 mt-3 btn-submit" type="submit">Créer l'entreprise</button>
+                            </form>
+                        </div>
+
+                        <!-- Internship -->
+                        <div class="tab-pane fade" id="pane-stage" role="tabpanel">
+                            <form class="csr-form" id="formStage" data-endpoint="/api/stages" data-label="Stage">
+                                <p class="section-note">Un stage doit être rattaché à une entreprise. L'étudiant et l'encadrant sont optionnels.</p>
+                                <div class="row g-2">
+                                    <div class="col-12"><label class="form-label" for="s-sujet">Sujet *</label><input class="form-control" id="s-sujet" name="sujet" maxlength="150" required></div>
+                                    <div class="col-12"><label class="form-label" for="s-desc">Description</label><textarea class="form-control" id="s-desc" name="description" rows="2" data-null></textarea></div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-debut">Date début *</label><input class="form-control" id="s-debut" name="dateDebut" type="date" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-fin">Date fin *</label><input class="form-control" id="s-fin" name="dateFin" type="date" required></div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-statut">Statut</label>
+                                        <select class="form-select" id="s-statut" name="statut">
+                                            <option value="EN_ATTENTE">En attente</option>
+                                            <option value="EN_COURS" selected>En cours</option>
+                                            <option value="TERMINE">Terminé</option>
+                                            <option value="VALIDE">Validé</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-entr">Entreprise *</label><select class="form-select" id="s-entr" name="entrepriseId" data-num required><option value="">— Choisir —</option></select></div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-etu">Étudiant</label><select class="form-select" id="s-etu" name="etudiantId" data-num><option value="">— Aucun —</option></select></div>
+                                    <div class="col-sm-6"><label class="form-label" for="s-enc">Encadrant</label><select class="form-select" id="s-enc" name="encadrantId" data-num><option value="">— Aucun —</option></select></div>
+                                </div>
+                                <button class="btn btn-primary w-100 mt-3 btn-submit" type="submit">Créer le stage</button>
+                            </form>
+                        </div>
+
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-7">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">Etudiants (GET /api/etudiants)</span>
-                    <button class="btn btn-sm btn-outline-secondary" id="btnRefresh">Rafraichir</button>
+        <!-- ===================== DATA ===================== -->
+        <div class="col-xl-7">
+            <div class="csr-card">
+                <div class="csr-card-head">
+                    <div>
+                        <h2>Données consolidées</h2>
+                        <div class="sub">Source : API REST (GET)</div>
+                    </div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
-                        <thead class="table-light">
-                        <tr><th>#</th><th>Etudiant</th><th>Email</th><th>Encadrant</th><th>Stage</th></tr>
-                        </thead>
-                        <tbody id="tbodyEtudiants"></tbody>
-                    </table>
+
+                <ul class="nav nav-pills csr-tabs" id="dataTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-d-etu" data-bs-toggle="pill" data-bs-target="#pane-d-etu" type="button" role="tab">Étudiants <span class="count" id="countEtudiants">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-d-ens" data-bs-toggle="pill" data-bs-target="#pane-d-ens" type="button" role="tab">Enseignants <span class="count" id="countEnseignants">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-d-ent" data-bs-toggle="pill" data-bs-target="#pane-d-ent" type="button" role="tab">Entreprises <span class="count" id="countEntreprises">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-d-stg" data-bs-toggle="pill" data-bs-target="#pane-d-stg" type="button" role="tab">Stages <span class="count" id="countStages">0</span></button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="pane-d-etu" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table csr-table">
+                                <thead><tr><th>#</th><th>Étudiant</th><th>Email</th><th>Filière</th><th>Encadrant</th><th>Stage</th></tr></thead>
+                                <tbody id="tbodyEtudiants"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="pane-d-ens" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table csr-table">
+                                <thead><tr><th>#</th><th>Enseignant</th><th>Email</th><th>Grade</th><th>Étudiants</th></tr></thead>
+                                <tbody id="tbodyEnseignants"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="pane-d-ent" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table csr-table">
+                                <thead><tr><th>#</th><th>Raison sociale</th><th>Secteur</th><th>Contact</th><th>Stages</th></tr></thead>
+                                <tbody id="tbodyEntreprises"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="pane-d-stg" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table csr-table">
+                                <thead><tr><th>Sujet</th><th>Entreprise</th><th>Étudiant</th><th>Période</th><th>Statut</th></tr></thead>
+                                <tbody id="tbodyStages"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="card shadow-sm">
-                <div class="card-header bg-white fw-semibold">Stages (GET /api/stages)</div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <thead class="table-light">
-                        <tr><th>Sujet</th><th>Entreprise</th><th>Etudiant</th><th>Statut</th></tr>
-                        </thead>
-                        <tbody id="tbodyStages"></tbody>
-                    </table>
-                </div>
-            </div>
+            <p class="text-muted small mt-3 mb-0">
+                Astuce : les listes se rafraîchissent automatiquement après chaque création. Les erreurs serveur (400/409) sont affichées en notification.
+            </p>
         </div>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const ALERT = document.getElementById('alert');
+(function () {
+    "use strict";
 
-    function jetonCsrf() {
-        const correspondance = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-        return correspondance ? decodeURIComponent(correspondance[1]) : null;
+    const state = { etudiants: [], enseignants: [], entreprises: [], stages: [] };
+
+    const ICONS = {
+        students: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        teachers: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>',
+        companies: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+        stages: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>'
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------- Toast & loading ---------- */
+    function toast(message, kind) {
+        const stack = $('toasts');
+        const el = document.createElement('div');
+        el.className = 'csr-toast ' + (kind === 'success' ? 'ok' : kind === 'warning' ? 'warn' : 'err');
+        const txt = document.createElement('div');
+        txt.className = 'txt';
+        txt.textContent = message;
+        const x = document.createElement('button');
+        x.className = 'x';
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Fermer');
+        x.textContent = '\u00d7';
+        x.addEventListener('click', () => el.remove());
+        el.appendChild(txt);
+        el.appendChild(x);
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 6000);
     }
 
-    function entetesJson() {
-        const entetes = {'Content-Type': 'application/json'};
-        const jeton = jetonCsrf();
-        if (jeton) {
-            entetes['X-XSRF-TOKEN'] = jeton;
-        }
-        return entetes;
+    function setLoading(active) {
+        $('loadingBar').classList.toggle('active', active);
     }
 
-    function afficherAlerte(message, type) {
-        ALERT.className = 'alert alert-' + type;
-        ALERT.textContent = message;
-        setTimeout(() => ALERT.classList.add('d-none'), 5000);
+    /* ---------- CSRF + API ---------- */
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : null;
     }
 
-    function badgeStatut(statut) {
-        const couleurs = {
-            EN_ATTENTE: 'warning text-dark',
-            EN_COURS: 'primary',
-            TERMINE: 'secondary',
-            VALIDE: 'success'
-        };
-        return '<span class="badge text-bg-' + (couleurs[statut] || 'secondary') + '">'
-            + statut + '</span>';
+    function jsonHeaders() {
+        const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+        const token = csrfToken();
+        if (token) headers['X-XSRF-TOKEN'] = token;
+        return headers;
     }
 
-    async function chargerDonnees() {
-        try {
-            const reponses = await Promise.all([
-                fetch('/api/statistiques'),
-                fetch('/api/etudiants'),
-                fetch('/api/stages')
-            ]);
-            reponses.forEach(r => {
-                if (r.redirected) {
-                    throw new Error('Session expiree : reconnectez-vous en tant qu\'administrateur.');
-                }
-                if (!r.ok) {
-                    throw new Error('HTTP ' + r.status);
-                }
-            });
-            const stats = await reponses[0].json();
-            const etudiants = await reponses[1].json();
-            const stages = await reponses[2].json();
-
-            document.getElementById('stats').innerHTML = [
-                ['Etudiants', stats.totalEtudiants],
-                ['Enseignants', stats.totalEnseignants],
-                ['Entreprises', stats.totalEntreprises],
-                ['Stages', stats.totalStages]
-            ].map(([libelle, valeur]) => `
-                <div class="col-6 col-md-3">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <div class="text-muted small text-uppercase">${libelle}</div>
-                            <div class="fs-3 fw-semibold">${valeur}</div>
-                        </div>
-                    </div>
-                </div>`).join('');
-
-            document.getElementById('tbodyEtudiants').innerHTML = etudiants.length === 0
-                ? '<tr><td colspan="5" class="text-center text-muted py-3">Aucun etudiant.</td></tr>'
-                : etudiants.map(e => `
-                    <tr>
-                        <td>${e.id}</td>
-                        <td>${e.prenom} ${e.nom}</td>
-                        <td>${e.email}</td>
-                        <td>${e.encadrantNomComplet || '-'}</td>
-                        <td>${e.stageId ? '#' + e.stageId : '-'}</td>
-                    </tr>`).join('');
-
-            document.getElementById('tbodyStages').innerHTML = stages.length === 0
-                ? '<tr><td colspan="4" class="text-center text-muted py-3">Aucun stage.</td></tr>'
-                : stages.map(s => `
-                    <tr>
-                        <td>${s.sujet}</td>
-                        <td>${s.entrepriseNom || '-'}</td>
-                        <td>${s.etudiantNomComplet || '-'}</td>
-                        <td>${badgeStatut(s.statut)}</td>
-                    </tr>`).join('');
-        } catch (e) {
-            afficherAlerte('Chargement impossible : ' + e.message, 'danger');
+    class HttpError extends Error {
+        constructor(status, payload) {
+            super('HTTP ' + status);
+            this.status = status;
+            this.payload = payload || null;
         }
     }
 
-    document.getElementById('formEtudiant').addEventListener('submit', async (evenement) => {
-        evenement.preventDefault();
-        const donnees = Object.fromEntries(new FormData(evenement.target).entries());
-        try {
-            const reponse = await fetch('/api/etudiants', {
-                method: 'POST',
-                headers: entetesJson(),
-                body: JSON.stringify(donnees)
-            });
-            if (!reponse.ok) {
-                const probleme = await reponse.json().catch(() => ({}));
-                const details = probleme.erreurs
-                    ? Object.values(probleme.erreurs).join(', ')
-                    : (probleme.detail || 'HTTP ' + reponse.status);
-                throw new Error(details);
+    let redirecting = false;
+
+    function sessionExpired() {
+        if (redirecting) return;
+        redirecting = true;
+        setLoading(false);
+        toast('Session expirée — redirection vers la connexion…', 'warning');
+        setTimeout(() => window.location.assign('/login'), 1000);
+    }
+
+    async function api(path, options) {
+        const opts = Object.assign({ credentials: 'same-origin' }, options || {});
+        const response = await fetch(path, opts);
+
+        // Une redirection (ex. vers /login) trahit une session non authentifiée.
+        if (response.redirected) {
+            sessionExpired();
+            throw new Error('session-expiree');
+        }
+
+        const type = response.headers.get('content-type') || '';
+        let payload = null;
+        if (type.indexOf('application/json') !== -1) {
+            payload = await response.json().catch(() => null);
+        }
+
+        if (!response.ok) {
+            if (response.status === 403) {
+                toast('Accès réservé à l\u2019administrateur.', 'error');
             }
-            evenement.target.reset();
-            afficherAlerte('Etudiant cree avec succes.', 'success');
-            chargerDonnees();
-        } catch (e) {
-            afficherAlerte('Creation impossible : ' + e.message, 'danger');
+            throw new HttpError(response.status, payload);
         }
-    });
+        return payload;
+    }
 
-    document.getElementById('btnRefresh').addEventListener('click', chargerDonnees);
+    function describeError(error) {
+        if (error && error.payload) {
+            if (error.payload.erreurs) {
+                return Object.keys(error.payload.erreurs)
+                    .map((k) => error.payload.erreurs[k])
+                    .join(' · ');
+            }
+            if (error.payload.detail) return error.payload.detail;
+            if (error.payload.title) return error.payload.title;
+        }
+        return (error && error.message) ? error.message : 'Erreur inconnue';
+    }
 
-    chargerDonnees();
+    /* ---------- Helpers ---------- */
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function initials(prenom, nom) {
+        return (String(prenom || '').charAt(0) + String(nom || '').charAt(0)).toUpperCase() || '?';
+    }
+
+    function statutBadge(statut) {
+        if (!statut) return '<span class="badge-soft st-EN_ATTENTE">—</span>';
+        const labels = { EN_ATTENTE: 'En attente', EN_COURS: 'En cours', TERMINE: 'Terminé', VALIDE: 'Validé' };
+        return '<span class="badge-soft st-' + esc(statut) + '">' + esc(labels[statut] || statut) + '</span>';
+    }
+
+    function formatDate(value) {
+        if (!value) return '—';
+        const d = new Date(value + 'T00:00:00');
+        if (isNaN(d.getTime())) return esc(value);
+        return d.toLocaleDateString('fr-FR');
+    }
+
+    function emptyRow(cols, text) {
+        return '<tr><td colspan="' + cols + '" class="csr-empty">' + esc(text) + '</td></tr>';
+    }
+
+    /* ---------- Rendering ---------- */
+    function renderStats(stats) {
+        const cards = [
+            { key: 'students', cls: 't1', label: 'Étudiants', value: stats.totalEtudiants },
+            { key: 'teachers', cls: 't2', label: 'Enseignants', value: stats.totalEnseignants },
+            { key: 'companies', cls: 't3', label: 'Entreprises', value: stats.totalEntreprises },
+            { key: 'stages', cls: 't4', label: 'Stages', value: stats.totalStages }
+        ];
+        $('statsRow').innerHTML = cards.map((c) =>
+            '<div class="csr-kpi">' +
+                '<span class="ico ' + c.cls + '">' + ICONS[c.key] + '</span>' +
+                '<div><div class="n">' + (c.value == null ? 0 : c.value) + '</div>' +
+                '<div class="l">' + esc(c.label) + '</div></div>' +
+            '</div>'
+        ).join('');
+    }
+
+    function renderEtudiants() {
+        const rows = state.etudiants;
+        $('countEtudiants').textContent = rows.length;
+        $('tbodyEtudiants').innerHTML = rows.length === 0
+            ? emptyRow(6, 'Aucun étudiant.')
+            : rows.map((e) =>
+                '<tr>' +
+                    '<td class="text-muted">' + e.id + '</td>' +
+                    '<td><span class="csr-name"><span class="csr-avatar">' + esc(initials(e.prenom, e.nom)) + '</span>' + esc(e.prenom + ' ' + e.nom) + '</span></td>' +
+                    '<td class="text-muted">' + esc(e.email) + '</td>' +
+                    '<td>' + esc(e.filiere || '—') + '</td>' +
+                    '<td>' + esc(e.encadrantNomComplet || '—') + '</td>' +
+                    '<td>' + (e.stageId ? '<span class="badge text-bg-light border">#' + e.stageId + '</span>' : '—') + '</td>' +
+                '</tr>'
+            ).join('');
+    }
+
+    function renderEnseignants() {
+        const rows = state.enseignants;
+        $('countEnseignants').textContent = rows.length;
+        $('tbodyEnseignants').innerHTML = rows.length === 0
+            ? emptyRow(5, 'Aucun enseignant.')
+            : rows.map((t) =>
+                '<tr>' +
+                    '<td class="text-muted">' + t.id + '</td>' +
+                    '<td><span class="csr-name"><span class="csr-avatar">' + esc(initials(t.prenom, t.nom)) + '</span>' + esc(t.prenom + ' ' + t.nom) + '</span></td>' +
+                    '<td class="text-muted">' + esc(t.email) + '</td>' +
+                    '<td>' + esc(t.grade || '—') + '</td>' +
+                    '<td><span class="badge text-bg-light border">' + (t.nombreEtudiants || 0) + '</span></td>' +
+                '</tr>'
+            ).join('');
+    }
+
+    function renderEntreprises() {
+        const rows = state.entreprises;
+        $('countEntreprises').textContent = rows.length;
+        $('tbodyEntreprises').innerHTML = rows.length === 0
+            ? emptyRow(5, 'Aucune entreprise.')
+            : rows.map((c) =>
+                '<tr>' +
+                    '<td class="text-muted">' + c.id + '</td>' +
+                    '<td><strong>' + esc(c.raisonSociale) + '</strong></td>' +
+                    '<td>' + esc(c.secteur || '—') + '</td>' +
+                    '<td>' + esc(c.contactNom || '—') + '</td>' +
+                    '<td><span class="badge text-bg-light border">' + (c.nombreStages || 0) + '</span></td>' +
+                '</tr>'
+            ).join('');
+    }
+
+    function renderStages() {
+        const rows = state.stages;
+        $('countStages').textContent = rows.length;
+        $('tbodyStages').innerHTML = rows.length === 0
+            ? emptyRow(5, 'Aucun stage.')
+            : rows.map((s) =>
+                '<tr>' +
+                    '<td><strong>' + esc(s.sujet) + '</strong></td>' +
+                    '<td>' + esc(s.entrepriseNom || '—') + '</td>' +
+                    '<td>' + esc(s.etudiantNomComplet || '—') + '</td>' +
+                    '<td class="text-muted small">' + formatDate(s.dateDebut) + ' → ' + formatDate(s.dateFin) + '</td>' +
+                    '<td>' + statutBadge(s.statut) + '</td>' +
+                '</tr>'
+            ).join('');
+    }
+
+    function fillSelect(select, items, placeholder, labelFn) {
+        const current = select.value;
+        select.innerHTML = '<option value="">' + placeholder + '</option>' +
+            items.map((item) => '<option value="' + item.id + '">' + esc(labelFn(item)) + '</option>').join('');
+        if (current && Array.from(select.options).some((o) => o.value === current)) {
+            select.value = current;
+        }
+    }
+
+    function populateSelects() {
+        fillSelect($('e-enc'), state.enseignants, '— Aucun —', (t) => t.prenom + ' ' + t.nom);
+        fillSelect($('s-enc'), state.enseignants, '— Aucun —', (t) => t.prenom + ' ' + t.nom);
+        fillSelect($('s-entr'), state.entreprises, '— Choisir —', (c) => c.raisonSociale);
+        fillSelect($('s-etu'), state.etudiants, '— Aucun —', (e) =>
+            e.prenom + ' ' + e.nom + (e.stageId ? ' (a déjà un stage)' : ''));
+    }
+
+    /* ---------- Load ---------- */
+    async function loadAll() {
+        setLoading(true);
+        const spin = $('refreshSpin');
+        if (spin) spin.classList.remove('d-none');
+        try {
+            const results = await Promise.all([
+                api('/api/statistiques'),
+                api('/api/etudiants'),
+                api('/api/enseignants'),
+                api('/api/entreprises'),
+                api('/api/stages')
+            ]);
+            const [stats, etudiants, enseignants, entreprises, stages] = results;
+            state.etudiants = etudiants || [];
+            state.enseignants = enseignants || [];
+            state.entreprises = entreprises || [];
+            state.stages = stages || [];
+
+            renderStats(stats || {});
+            renderEtudiants();
+            renderEnseignants();
+            renderEntreprises();
+            renderStages();
+            populateSelects();
+        } catch (error) {
+            if (error.message !== 'session-expiree') {
+                toast('Chargement impossible : ' + describeError(error), 'error');
+            }
+        } finally {
+            setLoading(false);
+            if (spin) spin.classList.add('d-none');
+        }
+    }
+
+    /* ---------- Form submission ---------- */
+    function buildPayload(form) {
+        const payload = {};
+        new FormData(form).forEach((value, key) => {
+            payload[key] = (typeof value === 'string') ? value : value;
+        });
+        form.querySelectorAll('[data-null]').forEach((el) => {
+            const v = (payload[el.name] || '').trim();
+            payload[el.name] = v === '' ? null : v;
+        });
+        form.querySelectorAll('[data-num]').forEach((el) => {
+            const v = payload[el.name];
+            payload[el.name] = (v === '' || v == null) ? null : Number(v);
+        });
+        if (Object.prototype.hasOwnProperty.call(payload, 'statut') && payload.statut === '') {
+            payload.statut = null;
+        }
+        return payload;
+    }
+
+    function bindForm(formId) {
+        const form = $(formId);
+        if (!form) return;
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const endpoint = form.getAttribute('data-endpoint');
+            const label = form.getAttribute('data-label') || 'Ressource';
+            const button = form.querySelector('button[type="submit"]');
+            const original = button ? button.textContent : '';
+
+            if (button) {
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Création…';
+            }
+            try {
+                const payload = buildPayload(form);
+                await api(endpoint, {
+                    method: 'POST',
+                    headers: jsonHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                form.reset();
+                toast(label + ' créé(e) avec succès.', 'success');
+                await loadAll();
+            } catch (error) {
+                if (error.message !== 'session-expiree') {
+                    toast('Création impossible : ' + describeError(error), 'error');
+                }
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = original;
+                }
+            }
+        });
+    }
+
+    /* ---------- Init ---------- */
+    function setDefaultDates() {
+        const debut = $('s-debut');
+        const fin = $('s-fin');
+        if (debut && !debut.value) {
+            const today = new Date();
+            debut.value = today.toISOString().slice(0, 10);
+            const later = new Date(today);
+            later.setMonth(later.getMonth() + 3);
+            if (fin && !fin.value) fin.value = later.toISOString().slice(0, 10);
+        }
+    }
+
+    $('btnRefresh').addEventListener('click', loadAll);
+    ['formEtudiant', 'formEnseignant', 'formEntreprise', 'formStage'].forEach(bindForm);
+
+    const logoutBtn = $('btnLogout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            if (!window.confirm('Se déconnecter ?')) return;
+            try {
+                await fetch('/logout', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'X-XSRF-TOKEN': csrfToken() || '' }
+                });
+            } catch (e) { /* on redirige quoi qu'il arrive */ }
+            window.location.assign('/login?logout');
+        });
+    }
+
+    setDefaultDates();
+    loadAll();
+})();
 </script>
 </body>
 </html>
-
