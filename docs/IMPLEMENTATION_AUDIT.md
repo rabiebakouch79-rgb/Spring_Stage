@@ -155,3 +155,46 @@ Files: `pom.xml`, `application.properties`, `application-test.properties`,
   existing backend, without replacing the stack.
 - Remaining gaps: Docker runtime verification, advanced analytics filters, purchased
   academic PDF/video deliverables.
+
+---
+
+## 6. Release-2612 delta (post-audit)
+
+Implemented and verified (tests + MockMvc rendering):
+
+- **P0 security — teacher scope on `/stages`**: the list now uses
+  `StageService.lister(enseignantId, statut, sujet)`; a teacher only sees stages of
+  their assigned students (data leak fixed). Regression test:
+  `unEnseignantNeVoitDansLaListeQueSesStages`. Admin-only actions hidden from the list.
+- **Deliverable review lifecycle**: `Livrable` gains `statut` (`StatutLivrable`),
+  `revuPar`, `dateRevue`, `feedback` (nullable columns, safe for existing rows).
+  `LivrableService.changerStatut(...)` persists decisions with reviewer/date/feedback.
+  Endpoint `POST /stages/{id}/livrables/{lid}/review` (ownership-checked). Students see
+  status/feedback. Tests: `LivrableServiceTest` + MVC review test.
+- **Teacher validation centre** `/enseignant/validations`: pending steps + deliverables
+  to review + history, scoped to the teacher. Rendered/verified.
+- **Admin assignment centre** `/admin/assignments`: unassigned/assigned students,
+  (re)assign/unassign, search, DB-aggregated teacher workload. Tests:
+  `AdminAssignmentsControllerTest`.
+- **Persistent audit log**: `AuditEvent` + `AuditService` (append-only). Events created
+  on assignment/unassignment, step validation, deliverable review, meeting/observation
+  creation, progress declaration and deliverable submission. Admin page
+  `/admin/activities` (read-only). Tests: `AdminActivitiesControllerTest` +
+  assignment-generates-event assertion.
+
+Not implemented in this pass (documented as remaining): database notifications,
+meeting scheduling fields (time/location/link/status/reschedule/cancel), admin reports
+centre + CSV export, file uploads. Statistics still derives progress buckets/attention
+lists from loaded entities (counts and workload are DB aggregated).
+
+## 7. Release-2612 delta 2 - reunions + notifications (2026-12-26)
+
+- **Meeting workflow** `/enseignant/reunions`: schedule, reschedule, cancel, mark as
+  done; fields heure/lieu/lienVisio/statut on `Reunion`; ownership enforced; student
+  notified on schedule/update/cancel.
+- **Notifications**: `Notification` entity + `NotificationService` + `/notifications`
+  page (unread count, mark one/all). Generated on: observation added, step validated,
+  deliverable reviewed, progress declared, deliverable submitted, meeting changes.
+  Read/mark restricted to the owner by email.
+- Still not implemented: admin reports centre + CSV export, file uploads,
+  deliverable versioning/history.

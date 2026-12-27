@@ -59,6 +59,13 @@ Documentation produite :
 - [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
+**Passe release-2612 (améliorations)** : perimetre enseignant corrige sur la liste
+des stages, cycle de revue des livrables (statut/relecteur/date/commentaire),
+centre de validation enseignant (`/enseignant/validations`), centre d'affectation
+(`/admin/assignments`) et journal d'audit persistant (`/admin/activities`).
+Non implementes a ce stade : notifications en base, champs de planification des
+reunions (heure/lieu/lien/statut), centre de rapports + export CSV.
+
 > Limites assumees : Docker non execute sur ce poste (CLI absente), filtres
 > analytiques avances (annee/departement) non implementes, PDF et video non produits.
 
@@ -787,12 +794,16 @@ Apres une modification du code, relancer `docker compose up --build`.
 | `/register` | Inscription publique (etudiant ou enseignant) |
 | `/admin` | Espace administrateur : tableau de bord et statistiques |
 | `/admin/analytics` | Analytique administrateur : KPI, graphiques, tableaux de synthese |
+| `/admin/assignments` | Centre d'affectation : affecter/reaffecter les encadrants, charge de supervision |
+| `/admin/activities` | Journal d'audit (lecture seule) des operations importantes |
 | `/etudiants` | Admin : liste / recherche / CRUD des etudiants |
 | `/etudiants/{id}` | Espace etudiant (ou admin) : stage, avancement, livrables, observations |
 | `/enseignants` | Admin : liste / CRUD des enseignants |
 | `/enseignants/{id}` | Admin : detail d'un enseignant et de ses etudiants |
 | `/enseignant/espace` | Espace personnel de l'enseignant connecte |
 | `/enseignant/analytics` | Analyse de supervision (etudiants affectes uniquement) |
+| `/enseignant/validations` | Centre de validation : etapes et livrables a revoir |
+| `/enseignant/reunions` | Reunions de suivi : planifier, replanifier, annuler |
 | `/enseignant/{id}` | Admin : espace d'un enseignant donne |
 | `/etudiant/espace` | Tableau de bord de l'etudiant connecte (frise, historique) |
 | `/etudiant/stage` | Informations de stage de l'etudiant connecte |
@@ -801,6 +812,7 @@ Apres une modification du code, relancer `docker compose up --build`.
 | `/etudiant/reunions` | Reunions de suivi |
 | `/etudiant/observations` | Observations de l'encadrant |
 | `/etudiant/profil` | Profil de l'etudiant |
+| `/notifications` | Boite de notifications de l'utilisateur connecte (lu/non lu) |
 | `/entreprises` | Admin : liste / CRUD des entreprises |
 | `/stages` | Admin : liste filtrable des stages |
 | `/stages/{id}` | Suivi detaille : reunions, observations, etapes, livrables |

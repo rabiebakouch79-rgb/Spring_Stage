@@ -71,3 +71,36 @@ mvn clean package → BUILD SUCCESS (executable jar produced)
 - Generated PDF report and demonstration video — not produced.
 - A committed Playwright test suite — browser checks were run interactively via MCP,
   not persisted as CI tests.
+
+---
+
+## Release-2612 delta — test run (2026-12-26)
+
+```
+mvn clean verify  →  Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+                  →  executable jar produced
+```
+
+New tests added in this pass:
+
+| Test class | Tests | Purpose |
+|---|---|---|
+| LivrableServiceTest | 3 | deliverable review lifecycle (reviewer/date/feedback, guards) |
+| AdminAssignmentsControllerTest | 3 | assignment persistence + audit event + access control |
+| AdminActivitiesControllerTest | 2 | audit persistence/display + student forbidden |
+| StageMvcControllerTest (+2) | +2 | teacher stage-list scoping; deliverable review endpoint |
+| SpaceControllerTest (+render) | +0 | validation centre renders for teacher |
+
+Total suite: **74 tests, 0 failures, 0 errors** (was 64).
+
+Not executed here: Docker runtime (CLI unavailable), committed Playwright suite
+(browser checks are interactive), notifications/meetings/reports (not implemented yet).
+
+## Release-2612 delta 2 - reunions + notifications (2026-12-26)
+
+- `mvn clean test` -> **84 tests, 0 failures, 0 errors** (23 classes).
+- New tests: EnseignantReunionControllerTest (3), NotificationServiceTest (4),
+  NotificationControllerTest (3). The observation MVC test now also asserts that a
+  real notification is generated for the student.
+- `mvn clean verify` should be re-run before release (was green at 77 tests earlier;
+  the suite grew to 84 with the meeting/notification tests).
