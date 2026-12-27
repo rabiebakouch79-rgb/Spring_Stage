@@ -64,6 +64,28 @@ public class StageServiceImpl implements StageService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Stage> lister(Long enseignantId, StatutStage statut, String sujet) {
+        boolean filtreSujet = sujet != null && !sujet.isBlank();
+        if (enseignantId == null) {
+            if (filtreSujet) {
+                return rechercher(sujet);
+            }
+            return findByStatut(statut);
+        }
+        if (filtreSujet) {
+            return stageRepository
+                    .findByEtudiant_Encadrant_IdAndSujetContainingIgnoreCaseOrderByDateDebutDesc(
+                            enseignantId, sujet.trim());
+        }
+        if (statut != null) {
+            return stageRepository.findByEtudiant_Encadrant_IdAndStatutOrderByDateDebutDesc(
+                    enseignantId, statut);
+        }
+        return stageRepository.findByEtudiant_Encadrant_IdOrderByDateDebutDesc(enseignantId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Stage> findById(Long id) {
         return stageRepository.findById(id);
     }

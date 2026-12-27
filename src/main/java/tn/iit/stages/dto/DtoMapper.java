@@ -149,8 +149,12 @@ public final class DtoMapper {
         if (l == null) {
             return null;
         }
+        Enseignant relecteur = l.getRevuPar();
         return new LivrableDto(l.getId(), l.getTitre(), l.getUrl(), l.getDescription(),
-                l.getDateDepot(), l.getStage() == null ? null : l.getStage().getId());
+                l.getDateDepot(), l.getStage() == null ? null : l.getStage().getId(),
+                l.getStatut(), l.getStatutLibelle(),
+                relecteur == null ? null : relecteur.getNomComplet(),
+                l.getDateRevue(), l.getFeedback());
     }
 
     public static Livrable toEntity(LivrableDto d) {

@@ -3,11 +3,13 @@ package tn.iit.stages.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import tn.iit.stages.model.StatutLivrable;
 
 import java.time.LocalDate;
 
 /**
- * Representation REST d'un livrable depose par l'etudiant.
+ * Representation REST d'un livrable depose par l'etudiant, avec son etat de
+ * revue (statut, relecteur, date, commentaire).
  */
 public record LivrableDto(
         Long id,
@@ -15,5 +17,10 @@ public record LivrableDto(
         @Size(max = 500) String url,
         String description,
         LocalDate dateDepot,
-        @NotNull(message = "L'identifiant du stage est obligatoire") Long stageId) {
+        @NotNull(message = "L'identifiant du stage est obligatoire") Long stageId,
+        StatutLivrable statut,
+        String statutLibelle,
+        String revuParNom,
+        LocalDate dateRevue,
+        String feedback) {
 }

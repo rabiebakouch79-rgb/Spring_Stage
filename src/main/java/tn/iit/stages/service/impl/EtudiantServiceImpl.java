@@ -13,7 +13,9 @@ import tn.iit.stages.repository.StageRepository;
 import tn.iit.stages.repository.UtilisateurRepository;
 import tn.iit.stages.service.EtudiantService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -112,6 +114,22 @@ public class EtudiantServiceImpl implements EtudiantService {
         return etudiantRepository.findByEncadrantId(enseignantId);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Etudiant> findSansEncadrant() {
+        return etudiantRepository.findByEncadrantIsNullOrderByNomAsc();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> chargeParEnseignant() {
+        Map<Long, Long> charge = new LinkedHashMap<>();
+        for (Object[] ligne : etudiantRepository.countEtudiantsParEnseignantId()) {
+            charge.put(((Number) ligne[0]).longValue(), ((Number) ligne[1]).longValue());
+        }
+        return charge;
+    }
+
     /* ----------------------- helpers prives ----------------------- */
 
     private Enseignant resoudreEncadrant(Long encadrantId) {
@@ -163,3 +181,4 @@ public class EtudiantServiceImpl implements EtudiantService {
         cible.setNiveau(source.getNiveau());
     }
 }
+

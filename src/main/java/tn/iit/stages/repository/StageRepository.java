@@ -19,6 +19,16 @@ public interface StageRepository extends JpaRepository<Stage, Long> {
 
     List<Stage> findBySujetContainingIgnoreCaseOrderByDateDebutDesc(String sujet);
 
+    /* --- Perimetre encadrant (un enseignant ne voit que ses etudiants) --- */
+
+    List<Stage> findByEtudiant_Encadrant_IdOrderByDateDebutDesc(Long enseignantId);
+
+    List<Stage> findByEtudiant_Encadrant_IdAndStatutOrderByDateDebutDesc(
+            Long enseignantId, StatutStage statut);
+
+    List<Stage> findByEtudiant_Encadrant_IdAndSujetContainingIgnoreCaseOrderByDateDebutDesc(
+            Long enseignantId, String sujet);
+
     Optional<Stage> findFirstByEtudiantId(Long etudiantId);
 
     boolean existsByEntrepriseId(Long entrepriseId);

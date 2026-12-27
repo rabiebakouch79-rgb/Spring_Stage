@@ -25,4 +25,10 @@ public interface EtudiantService {
     Etudiant affecterEncadrant(Long etudiantId, Long enseignantId);
 
     List<Etudiant> findByEncadrant(Long enseignantId);
+
+    /** Etudiants sans encadrant (a affecter). */
+    List<Etudiant> findSansEncadrant();
+
+    /** Charge de supervision par identifiant d'enseignant. */
+    java.util.Map<Long, Long> chargeParEnseignant();
 }

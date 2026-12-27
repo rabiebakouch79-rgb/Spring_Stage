@@ -237,7 +237,9 @@ public class StatistiquesServiceImpl implements StatistiquesService {
         for (Reunion r : stage.getReunions()) {
             reunions.add(new StatistiquesEtudiantDto.ReunionInfo(
                     r.getDateReunion() == null ? null : r.getDateReunion().toString(),
-                    r.getObjet(), r.getCompteRendu()));
+                    r.getHeure() == null ? null : r.getHeure().toString(),
+                    r.getObjet(), r.getCompteRendu(), r.getLieu(), r.getLienVisio(),
+                    r.getStatutLibelle()));
         }
 
         List<StatistiquesEtudiantDto.ObservationInfo> observations = new ArrayList<>();

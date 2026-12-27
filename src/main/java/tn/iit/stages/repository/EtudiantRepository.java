@@ -30,6 +30,16 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
 
     long countByEncadrantId(Long enseignantId);
 
+    List<Etudiant> findByEncadrantIsNullOrderByNomAsc();
+
+    /**
+     * Charge par identifiant d'enseignant : {enseignantId, nombre}. Agregation
+     * en base (pas de chargement complet de la table en memoire).
+     */
+    @Query("select e.encadrant.id, count(e) from Etudiant e "
+            + "where e.encadrant is not null group by e.encadrant.id")
+    List<Object[]> countEtudiantsParEnseignantId();
+
     /**
      * Charge de supervision : nombre d'etudiants encadres par enseignant.
      * Chaque ligne = {nom, prenom, total}. Agregation faite en base (pas de

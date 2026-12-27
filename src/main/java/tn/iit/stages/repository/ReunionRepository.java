@@ -8,4 +8,6 @@ import java.util.List;
 public interface ReunionRepository extends JpaRepository<Reunion, Long> {
 
     List<Reunion> findByStageIdOrderByDateReunionDesc(Long stageId);
+
+    List<Reunion> findByStage_Etudiant_Encadrant_IdOrderByDateReunionDesc(Long enseignantId);
 }

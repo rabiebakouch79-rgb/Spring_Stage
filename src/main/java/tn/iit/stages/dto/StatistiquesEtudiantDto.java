@@ -33,7 +33,8 @@ public record StatistiquesEtudiantDto(
     public record EtapeInfo(String titre, int ordre, String statut, String dateValidation) {
     }
 
-    public record ReunionInfo(String date, String objet, String compteRendu) {
+    public record ReunionInfo(String date, String heure, String objet, String compteRendu,
+                              String lieu, String lienVisio, String statut) {
     }
 
     public record ObservationInfo(String date, String type, String contenu, String auteur) {

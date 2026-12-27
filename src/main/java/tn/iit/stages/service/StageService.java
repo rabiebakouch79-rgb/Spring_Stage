@@ -16,6 +16,13 @@ public interface StageService {
 
     List<Stage> findByEntreprise(Long entrepriseId);
 
+    /**
+     * Liste filtrable respectant le perimetre : si {@code enseignantId} est non
+     * nul, seuls les stages des etudiants encadres par cet enseignant sont
+     * retournes (null = tous les stages, reserve a l'administrateur).
+     */
+    List<Stage> lister(Long enseignantId, StatutStage statut, String sujet);
+
     Optional<Stage> findById(Long id);
 
     Stage getById(Long id);

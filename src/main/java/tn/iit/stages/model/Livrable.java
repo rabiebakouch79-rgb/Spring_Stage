@@ -2,6 +2,8 @@ package tn.iit.stages.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,6 +17,8 @@ import java.time.LocalDate;
 
 /**
  * Livrable depose par l'etudiant (lien vers un depot Git, un document, etc.).
+ * Le livrable suit un cycle de revue par l'encadrant : statut, relecteur,
+ * date de revue et commentaire.
  */
 @Entity
 public class Livrable {
@@ -38,6 +42,22 @@ public class Livrable {
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateDepot;
+
+    /** Etat de revue du livrable. Nullable en base pour les lignes historiques. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_livrable", length = 30)
+    private StatutLivrable statut = StatutLivrable.SOUMIS;
+
+    @ManyToOne
+    @JoinColumn(name = "revu_par_id")
+    private Enseignant revuPar;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate dateRevue;
+
+    @Size(max = 1000)
+    @Column(length = 1000)
+    private String feedback;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "stage_id", nullable = false)
@@ -91,6 +111,48 @@ public class Livrable {
 
     public void setDateDepot(LocalDate dateDepot) {
         this.dateDepot = dateDepot;
+    }
+
+    public StatutLivrable getStatut() {
+        return statut;
+    }
+
+    public void setStatut(StatutLivrable statut) {
+        this.statut = statut;
+    }
+
+    /** Libelle robuste (gere les lignes historiques ou le statut est null). */
+    public String getStatutLibelle() {
+        StatutLivrable courant = statut == null ? StatutLivrable.SOUMIS : statut;
+        return courant.getLabel();
+    }
+
+    public boolean isApprouve() {
+        return statut == StatutLivrable.APPROUVE;
+    }
+
+    public Enseignant getRevuPar() {
+        return revuPar;
+    }
+
+    public void setRevuPar(Enseignant revuPar) {
+        this.revuPar = revuPar;
+    }
+
+    public LocalDate getDateRevue() {
+        return dateRevue;
+    }
+
+    public void setDateRevue(LocalDate dateRevue) {
+        this.dateRevue = dateRevue;
+    }
+
+    public String getFeedback() {
+        return feedback;
+    }
+
+    public void setFeedback(String feedback) {
+        this.feedback = feedback;
     }
 
     public Stage getStage() {

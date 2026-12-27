@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.iit.stages.exception.ResourceNotFoundException;
 import tn.iit.stages.model.Reunion;
 import tn.iit.stages.model.Stage;
+import tn.iit.stages.model.StatutReunion;
 import tn.iit.stages.repository.ReunionRepository;
 import tn.iit.stages.repository.StageRepository;
 import tn.iit.stages.service.ReunionService;
@@ -30,27 +31,61 @@ public class ReunionServiceImpl implements ReunionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<Reunion> findByEncadrant(Long enseignantId) {
+        return reunionRepository.findByStage_Etudiant_Encadrant_IdOrderByDateReunionDesc(enseignantId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Reunion getById(Long id) {
+        return reunionRepository.findById(id)
+                .orElseThrow(() -> ResourceNotFoundException.of("Reunion", id));
+    }
+
+    @Override
     public Reunion add(Long stageId, Reunion reunion) {
         Stage stage = stageRepository.findById(stageId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Stage", stageId));
+        if (reunion.getStatut() == null) {
+            reunion.setStatut(StatutReunion.PLANIFIEE);
+        }
         stage.addReunion(reunion);
         return reunionRepository.save(reunion);
     }
 
     @Override
     public Reunion update(Long id, Reunion donnees) {
-        Reunion existante = reunionRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.of("Reunion", id));
+        Reunion existante = getById(id);
         existante.setDateReunion(donnees.getDateReunion());
+        existante.setHeure(donnees.getHeure());
         existante.setObjet(donnees.getObjet());
         existante.setCompteRendu(donnees.getCompteRendu());
+        existante.setLieu(donnees.getLieu());
+        existante.setLienVisio(donnees.getLienVisio());
+        if (donnees.getStatut() != null) {
+            existante.setStatut(donnees.getStatut());
+        }
         return reunionRepository.save(existante);
     }
 
     @Override
+    public Reunion annuler(Long id) {
+        Reunion reunion = getById(id);
+        reunion.setStatut(StatutReunion.ANNULEE);
+        return reunionRepository.save(reunion);
+    }
+
+    @Override
+    public Reunion marquerRealisee(Long id) {
+        Reunion reunion = getById(id);
+        reunion.setStatut(StatutReunion.REALISEE);
+        return reunionRepository.save(reunion);
+    }
+
+    @Override
     public void delete(Long id) {
-        Reunion reunion = reunionRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.of("Reunion", id));
+        Reunion reunion = getById(id);
         reunionRepository.delete(reunion);
     }
 }
