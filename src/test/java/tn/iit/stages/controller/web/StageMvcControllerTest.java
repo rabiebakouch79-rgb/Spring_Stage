@@ -10,13 +10,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import tn.iit.stages.model.Enseignant;
 import tn.iit.stages.model.Entreprise;
 import tn.iit.stages.model.Etudiant;
+import tn.iit.stages.model.Livrable;
 import tn.iit.stages.model.Observation;
 import tn.iit.stages.model.Reunion;
 import tn.iit.stages.model.Stage;
+import tn.iit.stages.model.StatutLivrable;
 import tn.iit.stages.model.StatutStage;
 import tn.iit.stages.repository.EnseignantRepository;
 import tn.iit.stages.repository.EntrepriseRepository;
 import tn.iit.stages.repository.EtudiantRepository;
+import tn.iit.stages.repository.LivrableRepository;
+import tn.iit.stages.repository.NotificationRepository;
 import tn.iit.stages.repository.ObservationRepository;
 import tn.iit.stages.repository.ReunionRepository;
 import tn.iit.stages.repository.StageRepository;
@@ -24,9 +28,12 @@ import tn.iit.stages.repository.StageRepository;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -62,6 +69,12 @@ class StageMvcControllerTest {
     @Autowired
     private ObservationRepository observationRepository;
 
+    @Autowired
+    private LivrableRepository livrableRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
     @Test
     void ajouteUneReunionDepuisLeFormulaire() throws Exception {
         Stage stage = stageRepository.findAll().get(0);
@@ -76,6 +89,31 @@ class StageMvcControllerTest {
                 .andExpect(redirectedUrl("/stages/" + stage.getId()));
 
         assertThat(reunionRepository.count()).isEqualTo(nombreAvant + 1);
+    }
+
+    @Test
+    @WithMockUser(username = "mohamed.zayani@iit.tn", roles = "ENSEIGNANT")
+    void unEnseignantApprouveUnLivrableDeSonEtudiant() throws Exception {
+        Livrable livrable = livrableRepository.findAll().stream()
+                .filter(l -> l.getStage() != null && l.getStage().getEtudiant() != null
+                        && l.getStage().getEtudiant().getEncadrant() != null
+                        && "mohamed.zayani@iit.tn".equals(
+                        l.getStage().getEtudiant().getEncadrant().getEmail()))
+                .findFirst().orElseThrow();
+        Long stageId = livrable.getStage().getId();
+
+        mockMvc.perform(post("/stages/{id}/livrables/{lid}/review", stageId, livrable.getId())
+                        .with(csrf())
+                        .param("statut", "APPROUVE")
+                        .param("feedback", "Travail conforme"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/stages/" + stageId));
+
+        Livrable relu = livrableRepository.findById(livrable.getId()).orElseThrow();
+        assertThat(relu.getStatut()).isEqualTo(StatutLivrable.APPROUVE);
+        assertThat(relu.getRevuPar()).isNotNull();
+        assertThat(relu.getRevuPar().getEmail()).isEqualTo("mohamed.zayani@iit.tn");
+        assertThat(relu.getFeedback()).isEqualTo("Travail conforme");
     }
 
     @Test
@@ -146,6 +184,30 @@ class StageMvcControllerTest {
                 .findByStageIdOrderByDateObservationDesc(stage.getId()).get(0);
         assertThat(derniere.getAuteur()).isNotNull();
         assertThat(derniere.getAuteur().getId()).isEqualTo(zayani.getId());
+
+        String emailEtudiant = stage.getEtudiant().getEmail();
+        assertThat(notificationRepository.findAll().stream()
+                .anyMatch(n -> "OBSERVATION".equals(n.getType())
+                        && emailEtudiant.equalsIgnoreCase(n.getDestinataireEmail())))
+                .isTrue();
+    }
+
+    @Test
+    @WithMockUser(username = "mohamed.zayani@iit.tn", roles = "ENSEIGNANT")
+    void unEnseignantNeVoitDansLaListeQueSesStages() throws Exception {
+        Stage propreStage = stageRepository.findAll().stream()
+                .filter(s -> s.getEtudiant() != null && s.getEtudiant().getEncadrant() != null
+                        && "mohamed.zayani@iit.tn".equals(s.getEtudiant().getEncadrant().getEmail()))
+                .findFirst().orElseThrow();
+        Stage autreStage = stageRepository.findAll().stream()
+                .filter(s -> s.getEtudiant() != null && s.getEtudiant().getEncadrant() != null
+                        && !"mohamed.zayani@iit.tn".equals(s.getEtudiant().getEncadrant().getEmail()))
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(get("/stages"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(propreStage.getEtudiant().getNomComplet())))
+                .andExpect(content().string(not(containsString(autreStage.getEtudiant().getNomComplet()))));
     }
 
     @Test

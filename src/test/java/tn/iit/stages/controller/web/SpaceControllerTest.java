@@ -135,6 +135,10 @@ class SpaceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Etudiants affectes")));
 
+        mockMvc.perform(get("/enseignant/validations"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Centre de validation")));
+
         mockMvc.perform(get("/admin"))
                 .andExpect(status().isForbidden());
     }
